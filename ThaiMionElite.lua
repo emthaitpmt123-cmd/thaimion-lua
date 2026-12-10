@@ -773,10 +773,7 @@ local lastRetryClock = 0
 local activeThemePreset = nil
 local lockedClockTime = nil
 local lockedLatitude = nil
-
--- Neu executor ho tro getcustomasset thi dien duong dan file anh vao day, con khong thi de trong
-local localCustomImagePath = ""
-local themeTmDomeGroup = nil
+local themeTmSkyGroup = nil
 
 local setters = {}
 local themeSetters = {}
@@ -1030,141 +1027,100 @@ local function getOrCreateShaderInstance(className, name)
 	return inst
 end
 
-local function destroyThemeTmDome()
-	if themeTmDomeGroup then
+local function destroyThemeTmSky()
+	if themeTmSkyGroup then
 		pcall(function()
-			if themeTmDomeGroup.folder then
-				themeTmDomeGroup.folder:Destroy()
+			if themeTmSkyGroup.folder then
+				themeTmSkyGroup.folder:Destroy()
 			end
 		end)
-		themeTmDomeGroup = nil
+		themeTmSkyGroup = nil
 	end
 end
 
-local function resolveThemeTmImageAsset()
-	if localCustomImagePath ~= "" and getcustomasset then
-		local ok, asset = pcall(function()
-			return getcustomasset(localCustomImagePath)
-		end)
-		if ok and asset and tostring(asset) ~= "" then
-			return tostring(asset)
-		end
-	end
-	return "rbxassetid://1000124325"
-end
-
-local function ensureThemeTmDome()
-	if themeTmDomeGroup and themeTmDomeGroup.folder and themeTmDomeGroup.folder.Parent then
-		return themeTmDomeGroup
+local function ensureThemeTmSky()
+	if themeTmSkyGroup and themeTmSkyGroup.folder and themeTmSkyGroup.folder.Parent then
+		return themeTmSkyGroup
 	end
 
 	local folder = Instance.new("Folder")
-	folder.Name = "TM_DarkSky_DomeGroup"
+	folder.Name = "TM_DarkSky_RedTextGroup"
 	folder.Parent = Workspace
 
-	local dome = Instance.new("Part")
-	dome.Name = "TM_DarkSky_Sphere"
-	dome.Shape = Enum.PartType.Ball
-	dome.Material = Enum.Material.SmoothPlastic
-	dome.Color = Color3.fromRGB(3, 4, 8)
-	dome.Size = Vector3.new(1800, 1800, 1800)
-	dome.Anchored = true
-	dome.CanCollide = false
-	dome.CanTouch = false
-	dome.CanQuery = false
-	dome.CastShadow = false
-	dome.Transparency = 0.08
-	dome.Parent = folder
+	local items = {}
+	local count = 14
+	for i = 1, count do
+		local anchor = Instance.new("Part")
+		anchor.Name = "TM_SkyWord_" .. tostring(i)
+		anchor.Size = Vector3.new(1, 1, 1)
+		anchor.Transparency = 1
+		anchor.Anchored = true
+		anchor.CanCollide = false
+		anchor.CanTouch = false
+		anchor.CanQuery = false
+		anchor.Parent = folder
 
-	local imgAsset = resolveThemeTmImageAsset()
+		local bb = Instance.new("BillboardGui")
+		bb.Name = "TM_SkyWord_BB_" .. tostring(i)
+		bb.Adornee = anchor
+		bb.Size = UDim2.new(0, 170, 0, 42)
+		bb.MaxDistance = 1200
+		bb.AlwaysOnTop = false
+		bb.Parent = anchor
 
-	local skyImgAnchor = Instance.new("Part")
-	skyImgAnchor.Name = "TM_SkyCharacter_Anchor"
-	skyImgAnchor.Size = Vector3.new(2, 2, 2)
-	skyImgAnchor.Transparency = 1
-	skyImgAnchor.Anchored = true
-	skyImgAnchor.CanCollide = false
-	skyImgAnchor.CanTouch = false
-	skyImgAnchor.CanQuery = false
-	skyImgAnchor.Parent = folder
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.new(1, 0, 1, 0)
+		lbl.BackgroundTransparency = 1
+		lbl.Text = "THAIMION"
+		lbl.TextColor3 = Color3.fromRGB(255, 24, 24)
+		lbl.TextStrokeColor3 = Color3.fromRGB(75, 0, 0)
+		lbl.TextStrokeTransparency = 0.25
+		lbl.TextScaled = true
+		lbl.Font = Enum.Font.GothamBlack
+		lbl.Parent = bb
 
-	local bbImg = Instance.new("BillboardGui")
-	bbImg.Name = "TM_SkyCharacter_Billboard"
-	bbImg.Adornee = skyImgAnchor
-	bbImg.Size = UDim2.new(0, 480, 0, 480)
-	bbImg.StudsOffset = Vector3.new(0, 0, 0)
-	bbImg.MaxDistance = 2200
-	bbImg.AlwaysOnTop = false
-	bbImg.Parent = skyImgAnchor
+		table.insert(items, {
+			anchor = anchor,
+			phase = (i / count) * math.pi * 2,
+			radius = 75 + ((i * 29) % 120),
+			height = 42 + ((i * 17) % 58),
+			speed = 0.32 + ((i % 4) * 0.08),
+		})
+	end
 
-	local imgLbl = Instance.new("ImageLabel")
-	imgLbl.Size = UDim2.new(0.78, 0, 0.78, 0)
-	imgLbl.Position = UDim2.new(0.11, 0, 0.11, 0)
-	imgLbl.BackgroundTransparency = 1
-	imgLbl.Image = imgAsset
-	imgLbl.ImageColor3 = Color3.fromRGB(255, 72, 72)
-	imgLbl.ImageTransparency = 0.16
-	imgLbl.ScaleType = Enum.ScaleType.Fit
-	imgLbl.Parent = bbImg
-
-	local redTextLbl = Instance.new("TextLabel")
-	redTextLbl.Size = UDim2.new(1, 0, 0.15, 0)
-	redTextLbl.Position = UDim2.new(0, 0, 0.02, 0)
-	redTextLbl.BackgroundTransparency = 1
-	redTextLbl.Text = "THAIMION"
-	redTextLbl.TextColor3 = Color3.fromRGB(255, 22, 22)
-	redTextLbl.TextStrokeColor3 = Color3.fromRGB(70, 0, 0)
-	redTextLbl.TextStrokeTransparency = 0.2
-	redTextLbl.TextScaled = true
-	redTextLbl.Font = Enum.Font.GothamBlack
-	redTextLbl.Parent = bbImg
-
-	local redSubLbl = Instance.new("TextLabel")
-	redSubLbl.Size = UDim2.new(0.68, 0, 0.06, 0)
-	redSubLbl.Position = UDim2.new(0.16, 0, 0.92, 0)
-	redSubLbl.BackgroundTransparency = 1
-	redSubLbl.Text = "THAIMION"
-	redSubLbl.TextColor3 = Color3.fromRGB(255, 36, 36)
-	redSubLbl.TextStrokeColor3 = Color3.fromRGB(50, 0, 0)
-	redSubLbl.TextStrokeTransparency = 0.3
-	redSubLbl.TextScaled = true
-	redSubLbl.Font = Enum.Font.GothamBold
-	redSubLbl.Parent = bbImg
-
-	themeTmDomeGroup = {
+	themeTmSkyGroup = {
 		folder = folder,
-		dome = dome,
-		skyImgAnchor = skyImgAnchor,
+		items = items,
 	}
-	return themeTmDomeGroup
+	return themeTmSkyGroup
 end
 
-local function updateThemeTmDome()
+local function updateThemeTmSky()
 	if activeThemePreset ~= "Theme TM" then
-		destroyThemeTmDome()
+		destroyThemeTmSky()
 		return
 	end
 
-	local g = ensureThemeTmDome()
-	local cam = Workspace.CurrentCamera
-	local centerPos = cam and cam.CFrame.Position or Vector3.new(0, 40, 0)
+	local g = ensureThemeTmSky()
 	local char = LocalPlayer.Character
 	local root = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Head"))
-	if root then
-		centerPos = Vector3.new(root.Position.X, math.max(root.Position.Y, centerPos.Y), root.Position.Z)
-	end
+	local cam = Workspace.CurrentCamera
+	local origin = (root and root.Position) or (cam and cam.CFrame.Position) or Vector3.new(0, 20, 0)
+	local t = tick()
 
-	pcall(function()
-		g.dome.Position = centerPos
-		g.skyImgAnchor.CFrame = CFrame.lookAt(
-			centerPos + Vector3.new(0, 420, -110),
-			centerPos + Vector3.new(0, -120, 30)
-		)
-	end)
+	for _, item in ipairs(g.items) do
+		local angle = t * item.speed + item.phase
+		local x = origin.X + math.cos(angle) * item.radius
+		local z = origin.Z + math.sin(angle) * item.radius
+		local y = origin.Y + item.height + math.sin(t * 1.4 + item.phase) * 10
+		pcall(function()
+			item.anchor.Position = Vector3.new(x, y, z)
+		end)
+	end
 end
 
 local function removeCustomShaders()
-	destroyThemeTmDome()
+	destroyThemeTmSky()
 	for _, n in ipairs({
 		"TM_Shader_Sky",
 		"TM_Shader_Atmosphere",
@@ -1222,7 +1178,7 @@ local function applyShaderTimePreset(presetName)
 	end
 
 	if presetName ~= "Theme TM" then
-		destroyThemeTmDome()
+		destroyThemeTmSky()
 	end
 
 	for _, child in ipairs(Lighting:GetChildren()) do
@@ -1474,40 +1430,40 @@ local function applyShaderTimePreset(presetName)
 			lockedLatitude = 45
 			Lighting.ClockTime = 0
 			Lighting.GeographicLatitude = 45
-			Lighting.Brightness = 0.35
-			Lighting.ExposureCompensation = -0.15
-			Lighting.ShadowSoftness = 0.3
-			Lighting.Ambient = Color3.fromRGB(12, 12, 18)
-			Lighting.OutdoorAmbient = Color3.fromRGB(18, 18, 28)
-			Lighting.ColorShift_Top = Color3.fromRGB(8, 8, 14)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(4, 4, 8)
-			Lighting.FogColor = Color3.fromRGB(4, 4, 8)
-			Lighting.FogStart = 180
-			Lighting.FogEnd = 2400
+			Lighting.Brightness = 0.2
+			Lighting.ExposureCompensation = -0.2
+			Lighting.ShadowSoftness = 0.25
+			Lighting.Ambient = Color3.fromRGB(8, 8, 12)
+			Lighting.OutdoorAmbient = Color3.fromRGB(10, 10, 16)
+			Lighting.ColorShift_Top = Color3.fromRGB(4, 4, 8)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(2, 2, 5)
+			Lighting.FogColor = Color3.fromRGB(2, 2, 5)
+			Lighting.FogStart = 220
+			Lighting.FogEnd = 2200
 
 			sky.CelestialBodiesShown = false
 			sky.StarCount = 0
 
-			atmo.Density = 0.45
-			atmo.Offset = 0.1
-			atmo.Color = Color3.fromRGB(6, 6, 12)
-			atmo.Decay = Color3.fromRGB(2, 2, 6)
+			atmo.Density = 0.42
+			atmo.Offset = 0.05
+			atmo.Color = Color3.fromRGB(3, 3, 6)
+			atmo.Decay = Color3.fromRGB(1, 1, 4)
 			atmo.Glare = 0
-			atmo.Haze = 0.5
+			atmo.Haze = 0.3
 
-			cc.Brightness = -0.04
-			cc.Contrast = 0.25
-			cc.Saturation = 0.25
-			cc.TintColor = Color3.fromRGB(255, 220, 220)
+			cc.Brightness = -0.05
+			cc.Contrast = 0.2
+			cc.Saturation = 0.2
+			cc.TintColor = Color3.fromRGB(255, 210, 210)
 
-			bloom.Intensity = 0.65
-			bloom.Size = 24
-			bloom.Threshold = 0.9
+			bloom.Intensity = 0.55
+			bloom.Size = 22
+			bloom.Threshold = 0.95
 
 			sunRays.Intensity = 0
 			dof.Enabled = false
 
-			updateThemeTmDome()
+			updateThemeTmSky()
 		end
 	end)
 end
@@ -2257,10 +2213,11 @@ local function restorePulledParts()
 end
 
 task.spawn(function()
+	task.wait(0.6)
 	local all = Workspace:GetDescendants()
 	for i = 1, #all do
 		trackPotentialGravityPart(all[i])
-		if i % 350 == 0 then
+		if i % 400 == 0 then
 			task.wait()
 		end
 	end
@@ -2378,7 +2335,7 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 
 	if activeThemePreset == "Theme TM" then
-		updateThemeTmDome()
+		updateThemeTmSky()
 	end
 
 	if soundBoxEnabled then
