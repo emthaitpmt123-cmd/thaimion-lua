@@ -771,6 +771,8 @@ local lastAppliedSoundId = ""
 local lastRetryClock = 0
 
 local activeThemePreset = nil
+local lockedClockTime = nil
+local lockedLatitude = nil
 
 local setters = {}
 local themeSetters = {}
@@ -975,7 +977,6 @@ end
 local function stopProximitySoundBox()
 	destroyFakeBoxSound()
 end
-
 local function applyJumpToHumanoid(hum, val)
 	if not hum then
 		return
@@ -997,6 +998,7 @@ local function captureLightingOnce()
 	end
 	savedLighting = {
 		ClockTime = Lighting.ClockTime,
+		GeographicLatitude = Lighting.GeographicLatitude,
 		Brightness = Lighting.Brightness,
 		GlobalShadows = Lighting.GlobalShadows,
 		ShadowSoftness = Lighting.ShadowSoftness,
@@ -1009,6 +1011,7 @@ local function captureLightingOnce()
 		ColorShift_Bottom = Lighting.ColorShift_Bottom,
 		EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale,
 		EnvironmentDiffuseScale = Lighting.EnvironmentDiffuseScale,
+		ExposureCompensation = Lighting.ExposureCompensation,
 	}
 end
 
@@ -1025,10 +1028,12 @@ end
 
 local function removeCustomShaders()
 	for _, n in ipairs({
+		"TM_Shader_Sky",
 		"TM_Shader_Atmosphere",
 		"TM_Shader_ColorCorrection",
 		"TM_Shader_Bloom",
 		"TM_Shader_SunRays",
+		"TM_Shader_DOF",
 	}) do
 		local obj = Lighting:FindFirstChild(n)
 		if obj then
@@ -1040,12 +1045,15 @@ local function removeCustomShaders()
 end
 
 local function restoreOriginalLighting()
+	lockedClockTime = nil
+	lockedLatitude = nil
 	removeCustomShaders()
 	if not savedLighting then
 		return
 	end
 	pcall(function()
 		Lighting.ClockTime = savedLighting.ClockTime
+		Lighting.GeographicLatitude = savedLighting.GeographicLatitude
 		Lighting.Brightness = savedLighting.Brightness
 		Lighting.GlobalShadows = savedLighting.GlobalShadows
 		Lighting.ShadowSoftness = savedLighting.ShadowSoftness
@@ -1058,6 +1066,7 @@ local function restoreOriginalLighting()
 		Lighting.ColorShift_Bottom = savedLighting.ColorShift_Bottom
 		Lighting.EnvironmentSpecularScale = savedLighting.EnvironmentSpecularScale
 		Lighting.EnvironmentDiffuseScale = savedLighting.EnvironmentDiffuseScale
+		Lighting.ExposureCompensation = savedLighting.ExposureCompensation
 	end)
 end
 
@@ -1074,182 +1083,249 @@ local function applyShaderTimePreset(presetName)
 		setters.brightMap(false)
 	end
 
+	for _, child in ipairs(Lighting:GetChildren()) do
+		if child:IsA("Sky") and child.Name ~= "TM_Shader_Sky" then
+			pcall(function() child:Destroy() end)
+		end
+	end
+
+	local sky = getOrCreateShaderInstance("Sky", "TM_Shader_Sky")
 	local atmo = getOrCreateShaderInstance("Atmosphere", "TM_Shader_Atmosphere")
 	local cc = getOrCreateShaderInstance("ColorCorrectionEffect", "TM_Shader_ColorCorrection")
 	local bloom = getOrCreateShaderInstance("BloomEffect", "TM_Shader_Bloom")
 	local sunRays = getOrCreateShaderInstance("SunRaysEffect", "TM_Shader_SunRays")
+	local dof = getOrCreateShaderInstance("DepthOfFieldEffect", "TM_Shader_DOF")
 
+	sky.CelestialBodiesShown = true
 	cc.Enabled = true
 	bloom.Enabled = true
 	sunRays.Enabled = true
+	dof.Enabled = true
 
 	pcall(function()
 		Lighting.GlobalShadows = true
+		Lighting.EnvironmentSpecularScale = 1.0
+		Lighting.EnvironmentDiffuseScale = 1.0
 
 		if presetName == "Daytime" then
-			Lighting.ClockTime = 11.2
-			Lighting.Brightness = 2.65
-			Lighting.ShadowSoftness = 0.25
-			Lighting.EnvironmentSpecularScale = 1.0
-			Lighting.EnvironmentDiffuseScale = 0.95
-			Lighting.Ambient = Color3.fromRGB(118, 134, 158)
-			Lighting.OutdoorAmbient = Color3.fromRGB(168, 192, 224)
-			Lighting.ColorShift_Top = Color3.fromRGB(255, 244, 218)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(132, 166, 206)
-			Lighting.FogColor = Color3.fromRGB(196, 222, 248)
-			Lighting.FogStart = 200
-			Lighting.FogEnd = 7500
+			lockedClockTime = 12.45
+			lockedLatitude = 18
+			Lighting.ClockTime = lockedClockTime
+			Lighting.GeographicLatitude = lockedLatitude
+			Lighting.Brightness = 3.45
+			Lighting.ExposureCompensation = 0.14
+			Lighting.ShadowSoftness = 0.18
+			Lighting.Ambient = Color3.fromRGB(130, 146, 170)
+			Lighting.OutdoorAmbient = Color3.fromRGB(182, 206, 238)
+			Lighting.ColorShift_Top = Color3.fromRGB(255, 250, 232)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(138, 174, 218)
+			Lighting.FogColor = Color3.fromRGB(190, 224, 255)
+			Lighting.FogStart = 250
+			Lighting.FogEnd = 9000
 
-			atmo.Density = 0.16
-			atmo.Offset = 0.2
-			atmo.Color = Color3.fromRGB(204, 228, 252)
-			atmo.Decay = Color3.fromRGB(125, 174, 232)
-			atmo.Glare = 0.22
-			atmo.Haze = 0.75
+			sky.SunAngularSize = 26
+			sky.MoonAngularSize = 11
+			sky.StarCount = 0
 
-			cc.Brightness = 0.02
-			cc.Contrast = 0.24
-			cc.Saturation = 0.22
-			cc.TintColor = Color3.fromRGB(252, 250, 244)
+			atmo.Density = 0.18
+			atmo.Offset = 0.25
+			atmo.Color = Color3.fromRGB(198, 228, 255)
+			atmo.Decay = Color3.fromRGB(112, 168, 236)
+			atmo.Glare = 0.42
+			atmo.Haze = 0.85
 
-			bloom.Intensity = 0.36
-			bloom.Size = 20
-			bloom.Threshold = 1.25
-
-			sunRays.Intensity = 0.15
-			sunRays.Spread = 0.72
-
-		elseif presetName == "Sunset" then
-			Lighting.ClockTime = 17.75
-			Lighting.Brightness = 2.45
-			Lighting.ShadowSoftness = 0.32
-			Lighting.EnvironmentSpecularScale = 1.0
-			Lighting.EnvironmentDiffuseScale = 0.92
-			Lighting.Ambient = Color3.fromRGB(116, 82, 72)
-			Lighting.OutdoorAmbient = Color3.fromRGB(186, 122, 84)
-			Lighting.ColorShift_Top = Color3.fromRGB(255, 168, 98)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(92, 64, 88)
-			Lighting.FogColor = Color3.fromRGB(238, 158, 104)
-			Lighting.FogStart = 110
-			Lighting.FogEnd = 4500
-
-			atmo.Density = 0.24
-			atmo.Offset = 0.28
-			atmo.Color = Color3.fromRGB(248, 172, 114)
-			atmo.Decay = Color3.fromRGB(206, 98, 62)
-			atmo.Glare = 0.32
-			atmo.Haze = 1.25
-
-			cc.Brightness = 0.01
+			cc.Brightness = 0.03
 			cc.Contrast = 0.26
-			cc.Saturation = 0.28
-			cc.TintColor = Color3.fromRGB(252, 220, 190)
+			cc.Saturation = 0.24
+			cc.TintColor = Color3.fromRGB(255, 253, 246)
 
-			bloom.Intensity = 0.44
+			bloom.Intensity = 0.55
 			bloom.Size = 24
-			bloom.Threshold = 1.18
+			bloom.Threshold = 1.15
 
-			sunRays.Intensity = 0.2
+			sunRays.Intensity = 0.28
 			sunRays.Spread = 0.82
 
-		elseif presetName == "Night" then
-			Lighting.ClockTime = 0.5
-			Lighting.Brightness = 1.25
-			Lighting.ShadowSoftness = 0.55
-			Lighting.EnvironmentSpecularScale = 0.92
-			Lighting.EnvironmentDiffuseScale = 0.78
-			Lighting.Ambient = Color3.fromRGB(58, 72, 102)
-			Lighting.OutdoorAmbient = Color3.fromRGB(78, 96, 134)
-			Lighting.ColorShift_Top = Color3.fromRGB(124, 152, 212)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(36, 46, 72)
-			Lighting.FogColor = Color3.fromRGB(26, 36, 58)
-			Lighting.FogStart = 60
-			Lighting.FogEnd = 2800
+			dof.FarIntensity = 0.08
+			dof.FocusDistance = 160
+			dof.InFocusRadius = 90
+			dof.NearIntensity = 0
 
-			atmo.Density = 0.32
-			atmo.Offset = 0.2
-			atmo.Color = Color3.fromRGB(48, 68, 108)
-			atmo.Decay = Color3.fromRGB(22, 32, 56)
-			atmo.Glare = 0.16
-			atmo.Haze = 1.35
+		elseif presetName == "Sunset" then
+			lockedClockTime = 17.96
+			lockedLatitude = 24
+			Lighting.ClockTime = lockedClockTime
+			Lighting.GeographicLatitude = lockedLatitude
+			Lighting.Brightness = 2.95
+			Lighting.ExposureCompensation = 0.08
+			Lighting.ShadowSoftness = 0.34
+			Lighting.Ambient = Color3.fromRGB(128, 84, 72)
+			Lighting.OutdoorAmbient = Color3.fromRGB(214, 128, 78)
+			Lighting.ColorShift_Top = Color3.fromRGB(255, 160, 82)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(96, 58, 86)
+			Lighting.FogColor = Color3.fromRGB(246, 146, 84)
+			Lighting.FogStart = 90
+			Lighting.FogEnd = 4200
+
+			sky.SunAngularSize = 32
+			sky.MoonAngularSize = 11
+			sky.StarCount = 450
+
+			atmo.Density = 0.28
+			atmo.Offset = 0.34
+			atmo.Color = Color3.fromRGB(255, 162, 92)
+			atmo.Decay = Color3.fromRGB(218, 82, 46)
+			atmo.Glare = 0.58
+			atmo.Haze = 1.55
 
 			cc.Brightness = 0.02
-			cc.Contrast = 0.2
-			cc.Saturation = 0.12
-			cc.TintColor = Color3.fromRGB(214, 228, 255)
+			cc.Contrast = 0.3
+			cc.Saturation = 0.34
+			cc.TintColor = Color3.fromRGB(255, 214, 178)
 
-			bloom.Intensity = 0.52
-			bloom.Size = 24
-			bloom.Threshold = 0.95
+			bloom.Intensity = 0.68
+			bloom.Size = 28
+			bloom.Threshold = 1.05
 
-			sunRays.Intensity = 0.08
-			sunRays.Spread = 0.6
+			sunRays.Intensity = 0.38
+			sunRays.Spread = 0.92
 
-		elseif presetName == "Cloudy" then
-			Lighting.ClockTime = 14.5
-			Lighting.Brightness = 2.25
-			Lighting.ShadowSoftness = 0.42
-			Lighting.EnvironmentSpecularScale = 0.95
-			Lighting.EnvironmentDiffuseScale = 0.9
-			Lighting.Ambient = Color3.fromRGB(114, 124, 140)
-			Lighting.OutdoorAmbient = Color3.fromRGB(158, 172, 192)
-			Lighting.ColorShift_Top = Color3.fromRGB(224, 232, 246)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(122, 138, 160)
-			Lighting.FogColor = Color3.fromRGB(186, 200, 218)
-			Lighting.FogStart = 90
-			Lighting.FogEnd = 3600
+			dof.FarIntensity = 0.12
+			dof.FocusDistance = 130
+			dof.InFocusRadius = 75
+			dof.NearIntensity = 0
 
-			atmo.Density = 0.3
-			atmo.Offset = 0.3
-			atmo.Color = Color3.fromRGB(192, 206, 224)
-			atmo.Decay = Color3.fromRGB(132, 150, 174)
-			atmo.Glare = 0.18
-			atmo.Haze = 1.6
+		elseif presetName == "Night" then
+			lockedClockTime = 0.58
+			lockedLatitude = 28
+			Lighting.ClockTime = lockedClockTime
+			Lighting.GeographicLatitude = lockedLatitude
+			Lighting.Brightness = 1.35
+			Lighting.ExposureCompensation = 0.04
+			Lighting.ShadowSoftness = 0.52
+			Lighting.Ambient = Color3.fromRGB(54, 70, 106)
+			Lighting.OutdoorAmbient = Color3.fromRGB(76, 98, 142)
+			Lighting.ColorShift_Top = Color3.fromRGB(122, 158, 224)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(30, 42, 70)
+			Lighting.FogColor = Color3.fromRGB(20, 30, 54)
+			Lighting.FogStart = 55
+			Lighting.FogEnd = 2600
 
-			cc.Brightness = 0.01
-			cc.Contrast = 0.22
-			cc.Saturation = 0.12
-			cc.TintColor = Color3.fromRGB(232, 240, 252)
+			sky.SunAngularSize = 14
+			sky.MoonAngularSize = 18
+			sky.StarCount = 4500
 
-			bloom.Intensity = 0.34
-			bloom.Size = 22
-			bloom.Threshold = 1.2
-
-			sunRays.Intensity = 0.12
-			sunRays.Spread = 0.72
-
-		elseif presetName == "Shore" then
-			Lighting.ClockTime = 9.2
-			Lighting.Brightness = 2.55
-			Lighting.ShadowSoftness = 0.28
-			Lighting.EnvironmentSpecularScale = 1.0
-			Lighting.EnvironmentDiffuseScale = 0.95
-			Lighting.Ambient = Color3.fromRGB(112, 142, 162)
-			Lighting.OutdoorAmbient = Color3.fromRGB(164, 204, 224)
-			Lighting.ColorShift_Top = Color3.fromRGB(236, 248, 255)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(112, 178, 204)
-			Lighting.FogColor = Color3.fromRGB(184, 228, 244)
-			Lighting.FogStart = 160
-			Lighting.FogEnd = 6800
-
-			atmo.Density = 0.19
+			atmo.Density = 0.34
 			atmo.Offset = 0.22
-			atmo.Color = Color3.fromRGB(192, 232, 248)
-			atmo.Decay = Color3.fromRGB(106, 178, 214)
-			atmo.Glare = 0.24
-			atmo.Haze = 0.95
+			atmo.Color = Color3.fromRGB(44, 68, 118)
+			atmo.Decay = Color3.fromRGB(16, 26, 52)
+			atmo.Glare = 0.22
+			atmo.Haze = 1.45
 
 			cc.Brightness = 0.02
 			cc.Contrast = 0.24
-			cc.Saturation = 0.24
-			cc.TintColor = Color3.fromRGB(240, 250, 255)
+			cc.Saturation = 0.16
+			cc.TintColor = Color3.fromRGB(208, 226, 255)
 
-			bloom.Intensity = 0.38
+			bloom.Intensity = 0.64
+			bloom.Size = 26
+			bloom.Threshold = 0.92
+
+			sunRays.Intensity = 0.14
+			sunRays.Spread = 0.68
+
+			dof.FarIntensity = 0.1
+			dof.FocusDistance = 140
+			dof.InFocusRadius = 80
+			dof.NearIntensity = 0
+
+		elseif presetName == "Cloudy" then
+			lockedClockTime = 15.35
+			lockedLatitude = 32
+			Lighting.ClockTime = lockedClockTime
+			Lighting.GeographicLatitude = lockedLatitude
+			Lighting.Brightness = 2.15
+			Lighting.ExposureCompensation = 0.02
+			Lighting.ShadowSoftness = 0.65
+			Lighting.Ambient = Color3.fromRGB(122, 132, 148)
+			Lighting.OutdoorAmbient = Color3.fromRGB(164, 178, 198)
+			Lighting.ColorShift_Top = Color3.fromRGB(220, 230, 244)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(124, 140, 162)
+			Lighting.FogColor = Color3.fromRGB(184, 198, 216)
+			Lighting.FogStart = 70
+			Lighting.FogEnd = 3200
+
+			sky.SunAngularSize = 18
+			sky.MoonAngularSize = 11
+			sky.StarCount = 0
+
+			atmo.Density = 0.38
+			atmo.Offset = 0.35
+			atmo.Color = Color3.fromRGB(190, 206, 226)
+			atmo.Decay = Color3.fromRGB(130, 148, 172)
+			atmo.Glare = 0.2
+			atmo.Haze = 2.1
+
+			cc.Brightness = 0.01
+			cc.Contrast = 0.2
+			cc.Saturation = 0.1
+			cc.TintColor = Color3.fromRGB(232, 240, 252)
+
+			bloom.Intensity = 0.36
 			bloom.Size = 22
 			bloom.Threshold = 1.22
 
-			sunRays.Intensity = 0.16
-			sunRays.Spread = 0.76
+			sunRays.Intensity = 0.14
+			sunRays.Spread = 0.75
+
+			dof.FarIntensity = 0.14
+			dof.FocusDistance = 120
+			dof.InFocusRadius = 70
+			dof.NearIntensity = 0
+
+		elseif presetName == "Shore" then
+			lockedClockTime = 8.58
+			lockedLatitude = 16
+			Lighting.ClockTime = lockedClockTime
+			Lighting.GeographicLatitude = lockedLatitude
+			Lighting.Brightness = 2.95
+			Lighting.ExposureCompensation = 0.1
+			Lighting.ShadowSoftness = 0.26
+			Lighting.Ambient = Color3.fromRGB(116, 148, 168)
+			Lighting.OutdoorAmbient = Color3.fromRGB(168, 212, 232)
+			Lighting.ColorShift_Top = Color3.fromRGB(242, 250, 255)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(108, 182, 210)
+			Lighting.FogColor = Color3.fromRGB(178, 228, 246)
+			Lighting.FogStart = 180
+			Lighting.FogEnd = 7500
+
+			sky.SunAngularSize = 24
+			sky.MoonAngularSize = 11
+			sky.StarCount = 0
+
+			atmo.Density = 0.2
+			atmo.Offset = 0.24
+			atmo.Color = Color3.fromRGB(186, 232, 250)
+			atmo.Decay = Color3.fromRGB(98, 176, 216)
+			atmo.Glare = 0.34
+			atmo.Haze = 1.0
+
+			cc.Brightness = 0.02
+			cc.Contrast = 0.25
+			cc.Saturation = 0.26
+			cc.TintColor = Color3.fromRGB(240, 252, 255)
+
+			bloom.Intensity = 0.48
+			bloom.Size = 24
+			bloom.Threshold = 1.15
+
+			sunRays.Intensity = 0.24
+			sunRays.Spread = 0.8
+
+			dof.FarIntensity = 0.08
+			dof.FocusDistance = 160
+			dof.InFocusRadius = 90
+			dof.NearIntensity = 0
 		end
 	end)
 end
@@ -1258,6 +1334,8 @@ local function applyBrightMap(on)
 	captureLightingOnce()
 	if on then
 		activeThemePreset = nil
+		lockedClockTime = nil
+		lockedLatitude = nil
 		for _, fn in pairs(themeSetters) do
 			fn(false)
 		end
@@ -1274,7 +1352,7 @@ local function applyBrightMap(on)
 				if eff:IsA("Atmosphere") then
 					eff.Density = 0
 					eff.Haze = 0
-				elseif eff:IsA("ColorCorrectionEffect") or eff:IsA("BloomEffect") or eff:IsA("BlurEffect") or eff:IsA("SunRaysEffect") then
+				elseif eff:IsA("ColorCorrectionEffect") or eff:IsA("BloomEffect") or eff:IsA("BlurEffect") or eff:IsA("SunRaysEffect") or eff:IsA("DepthOfFieldEffect") then
 					eff.Enabled = false
 				end
 			end
@@ -1933,6 +2011,7 @@ end
 
 local unanchoredParts = {}
 local unanchoredLookup = {}
+local pulledCollisionCache = {}
 
 local function isCharacterPart(part)
 	for _, plr in ipairs(Players:GetPlayers()) do
@@ -1941,6 +2020,10 @@ local function isCharacterPart(part)
 		end
 	end
 	return false
+end
+
+local function isVehicleSeatPart(part)
+	return part:IsA("VehicleSeat") or part:IsA("Seat")
 end
 
 local function trackPotentialGravityPart(inst)
@@ -1962,6 +2045,7 @@ local function untrackGravityPart(inst)
 		return
 	end
 	unanchoredLookup[inst] = nil
+	pulledCollisionCache[inst] = nil
 	for i = #unanchoredParts, 1, -1 do
 		if unanchoredParts[i] == inst then
 			table.remove(unanchoredParts, i)
@@ -1970,11 +2054,26 @@ local function untrackGravityPart(inst)
 	end
 end
 
+local function restorePulledParts()
+	for part, prevCollide in pairs(pulledCollisionCache) do
+		if part and part.Parent then
+			pcall(function()
+				part.CanCollide = prevCollide
+				local bv = part:FindFirstChild("TM_Pull_BV")
+				if bv then
+					bv:Destroy()
+				end
+			end)
+		end
+	end
+	pulledCollisionCache = {}
+end
+
 task.spawn(function()
 	local all = Workspace:GetDescendants()
 	for i = 1, #all do
 		trackPotentialGravityPart(all[i])
-		if i % 400 == 0 then
+		if i % 350 == 0 then
 			task.wait()
 		end
 	end
@@ -1994,12 +2093,21 @@ end)
 
 local lastRemoteScan = 0
 local lastFakeFpsBroadcast = 0
+local lastFullPartRefresh = 0
 local cachedRemotes = {}
 local spamPulseTimer = 0
 local orbitAngle = 0
-local pullCursor = 1
 local fpsCounter = 0
 local fpsTimer = 0
+
+local function refreshAllUnanchoredParts()
+	for _, inst in ipairs(Workspace:GetDescendants()) do
+		if inst:IsA("BasePart") and not inst.Anchored and not unanchoredLookup[inst] and inst.Name ~= "Terrain" then
+			unanchoredLookup[inst] = true
+			table.insert(unanchoredParts, inst)
+		end
+	end
+end
 
 local function refreshSpamRemotes()
 	local list = {}
@@ -2072,6 +2180,15 @@ RunService.Heartbeat:Connect(function(dt)
 	local char = LocalPlayer.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	local root = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"))
+
+	if lockedClockTime ~= nil and Lighting.ClockTime ~= lockedClockTime then
+		pcall(function()
+			Lighting.ClockTime = lockedClockTime
+			if lockedLatitude ~= nil then
+				Lighting.GeographicLatitude = lockedLatitude
+			end
+		end)
+	end
 
 	if soundBoxEnabled then
 		syncProximitySoundBox()
@@ -2157,64 +2274,78 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 
 	if pullOrbitEnabled and root and char then
-		orbitAngle += dt * 6.8
-		local total = #unanchoredParts
-		if total > 0 then
-			local maxChecks = math.min(total, 140)
-			local moved = 0
-			local rootPos = root.Position
+		pcall(function()
+			LocalPlayer.SimulationRadius = 10000
+			LocalPlayer.MaximumSimulationRadius = 10000
+		end)
+		pcall(function()
+			if sethiddenproperty then
+				sethiddenproperty(LocalPlayer, "SimulationRadius", 10000)
+				sethiddenproperty(LocalPlayer, "MaximumSimulationRadius", 10000)
+			end
+		end)
 
-			for _ = 1, maxChecks do
-				if pullCursor > #unanchoredParts then
-					pullCursor = 1
-				end
-				local idx = pullCursor
-				pullCursor += 1
+		if now - lastFullPartRefresh >= 3.0 then
+			lastFullPartRefresh = now
+			refreshAllUnanchoredParts()
+		end
 
-				local obj = unanchoredParts[idx]
-				if not obj or not obj.Parent or obj.Anchored then
-					unanchoredLookup[obj] = nil
-					table.remove(unanchoredParts, idx)
-					pullCursor = math.max(1, pullCursor - 1)
-				elseif not obj:IsDescendantOf(char) and not isCharacterPart(obj) then
-					local deltaPos = rootPos - obj.Position
-					local dist = deltaPos.Magnitude
-					if dist <= pullRange then
-						local ownerOk = true
-						pcall(function()
-							if obj.ReceiveAge > 0.15 then
-								ownerOk = false
-							end
-						end)
+		orbitAngle += dt * 7.5
+		local rootPos = root.Position
+		local pulledCount = 0
 
-						if ownerOk then
-							moved += 1
-							local ringIdx = moved % 5
-							local ringRadius = 6.0 + (ringIdx * 3.0)
-							local heightOffset = 1.5 + ((moved % 6) * 1.7)
-							local theta = orbitAngle + (moved * 0.45)
-
-							local desiredPos = rootPos + Vector3.new(
-								math.cos(theta) * ringRadius,
-								heightOffset,
-								math.sin(theta) * ringRadius
-							)
-							local toOrbit = desiredPos - obj.Position
-							local vel = toOrbit * 18
-							if vel.Magnitude > 180 then
-								vel = vel.Unit * 180
-							end
-							obj.AssemblyLinearVelocity = vel
-							obj.AssemblyAngularVelocity = Vector3.new(16, 28, 16)
-						end
+		for i = #unanchoredParts, 1, -1 do
+			local obj = unanchoredParts[i]
+			if not obj or not obj.Parent or obj.Anchored then
+				unanchoredLookup[obj] = nil
+				pulledCollisionCache[obj] = nil
+				table.remove(unanchoredParts, i)
+			elseif not obj:IsDescendantOf(char) and not isCharacterPart(obj) and not isVehicleSeatPart(obj) then
+				local dist = (rootPos - obj.Position).Magnitude
+				if dist <= pullRange then
+					pulledCount += 1
+					if pulledCollisionCache[obj] == nil then
+						pulledCollisionCache[obj] = obj.CanCollide
 					end
-				end
+					pcall(function()
+						obj.CanCollide = false
+						obj.Massless = true
+					end)
 
-				if moved >= 75 then
-					break
+					local ringIdx = pulledCount % 6
+					local ringRadius = 6.5 + (ringIdx * 3.2)
+					local heightOffset = 1.5 + ((pulledCount % 7) * 1.8)
+					local theta = orbitAngle + (pulledCount * 0.38)
+
+					local desiredPos = rootPos + Vector3.new(
+						math.cos(theta) * ringRadius,
+						heightOffset,
+						math.sin(theta) * ringRadius
+					)
+					local toOrbit = desiredPos - obj.Position
+					local vel = toOrbit * 24
+					if vel.Magnitude > 260 then
+						vel = vel.Unit * 260
+					end
+
+					pcall(function()
+						obj.AssemblyLinearVelocity = vel
+						obj.AssemblyAngularVelocity = Vector3.new(20, 34, 20)
+						local bv = obj:FindFirstChild("TM_Pull_BV")
+						if not bv then
+							bv = Instance.new("BodyVelocity")
+							bv.Name = "TM_Pull_BV"
+							bv.MaxForce = Vector3.new(1e7, 1e7, 1e7)
+							bv.P = 12000
+							bv.Parent = obj
+						end
+						bv.Velocity = vel
+					end)
 				end
 			end
 		end
+	elseif next(pulledCollisionCache) ~= nil then
+		restorePulledParts()
 	end
 
 	if spamHeavyEnabled then
@@ -2342,6 +2473,7 @@ end)
 CloseBtn.Activated:Connect(function()
 	clearAllEsp()
 	stopProximitySoundBox()
+	restorePulledParts()
 	restoreOriginalLighting()
 	if FloatingTPGui then
 		pcall(function() FloatingTPGui:Destroy() end)
