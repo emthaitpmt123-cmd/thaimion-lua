@@ -763,8 +763,10 @@ local pullOrbitEnabled = false
 
 local soundBoxEnabled = false
 local soundIdInput = "1843404009"
-local soundMaxDist = 80
-local activeBoxSound = nil
+local myBoxSounds = {}
+local myBoxPrevious = {}
+local myBoxRemotes = {}
+local lastBoxScan = 0
 
 local activeThemePreset = nil
 
@@ -791,24 +793,93 @@ local function formatSoundAssetId(raw)
 	return s
 end
 
-local function stopProximitySoundBox()
-	if activeBoxSound then
-		pcall(function()
-			activeBoxSound:Stop()
-			activeBoxSound:Destroy()
-		end)
-		activeBoxSound = nil
+local function isSpeakerRelatedName(nameStr)
+	local low = string.lower(tostring(nameStr or ""))
+	for _, kw in ipairs({ "boombox", "speaker", "box", "radio", "music", "audio", "sound", "dj", "mp3", "song" }) do
+		if string.find(low, kw, 1, true) then
+			return true
+		end
 	end
+	return false
+end
+
+local function isStrictlyMyBoxInstance(inst)
+	if not inst then
+		return false
+	end
+	if inst:IsDescendantOf(ScreenGui) or inst:IsDescendantOf(BannerGui) or inst:IsDescendantOf(StatsGui) or inst:IsDescendantOf(TracerGui) or inst:IsDescendantOf(FloatingTPGui) then
+		return false
+	end
+	local char = LocalPlayer.Character
+	local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
+	local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if char and inst:IsDescendantOf(char) then
+		return true
+	end
+	if backpack and inst:IsDescendantOf(backpack) then
+		return true
+	end
+	if playerGui and inst:IsDescendantOf(playerGui) then
+		return true
+	end
+	return false
+end
+
+local function stopProximitySoundBox()
+	for snd, prev in pairs(myBoxPrevious) do
+		if snd and snd.Parent and isStrictlyMyBoxInstance(snd) then
+			pcall(function()
+				snd.SoundId = prev.SoundId or ""
+				snd.Volume = prev.Volume or 0.5
+				snd.Looped = prev.Looped or false
+				if not prev.Playing then
+					snd:Stop()
+				end
+			end)
+		end
+	end
+	myBoxPrevious = {}
+	myBoxSounds = {}
+	myBoxRemotes = {}
+end
+
+local function scanMyBoxOnly()
+	local foundSounds = {}
+	local foundRemotes = {}
+	local char = LocalPlayer.Character
+	local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
+	local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+
+	local myRoots = {}
+	if char then
+		table.insert(myRoots, char)
+	end
+	if backpack then
+		table.insert(myRoots, backpack)
+	end
+	if playerGui then
+		table.insert(myRoots, playerGui)
+	end
+
+	for _, rootObj in ipairs(myRoots) do
+		for _, desc in ipairs(rootObj:GetDescendants()) do
+			if isStrictlyMyBoxInstance(desc) then
+				if desc:IsA("Sound") and isSpeakerRelatedName(desc.Name .. " " .. (desc.Parent and desc.Parent.Name or "")) then
+					table.insert(foundSounds, desc)
+				elseif (desc:IsA("RemoteEvent") or desc:IsA("RemoteFunction")) and isSpeakerRelatedName(desc.Name) then
+					table.insert(foundRemotes, desc)
+				end
+			end
+		end
+	end
+
+	myBoxSounds = foundSounds
+	myBoxRemotes = foundRemotes
 end
 
 local function syncProximitySoundBox()
 	if not soundBoxEnabled then
 		stopProximitySoundBox()
-		return
-	end
-	local char = LocalPlayer.Character
-	local anchor = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Head"))
-	if not anchor then
 		return
 	end
 
@@ -817,40 +888,57 @@ local function syncProximitySoundBox()
 		return
 	end
 
-	if not activeBoxSound or not activeBoxSound.Parent or activeBoxSound.Parent ~= anchor then
-		stopProximitySoundBox()
-		local snd = Instance.new("Sound")
-		snd.Name = "TM_ProximitySpeakerSound"
-		snd.Looped = true
-		snd.Volume = 2.5
-		snd.RollOffMode = Enum.RollOffMode.Linear
-		snd.RollOffMinDistance = 6
-		snd.RollOffMaxDistance = soundMaxDist
-		snd.SoundId = assetId
-		snd.Parent = anchor
-		pcall(function()
-			snd:Play()
-		end)
-		activeBoxSound = snd
-	else
-		activeBoxSound.RollOffMaxDistance = soundMaxDist
-		if activeBoxSound.SoundId ~= assetId then
-			activeBoxSound.SoundId = assetId
+	local numericId = tonumber(string.match(assetId, "%d+")) or assetId
+
+	for _, snd in ipairs(myBoxSounds) do
+		if snd and snd.Parent and isStrictlyMyBoxInstance(snd) then
+			if not myBoxPrevious[snd] then
+				myBoxPrevious[snd] = {
+					SoundId = snd.SoundId,
+					Volume = snd.Volume,
+					Looped = snd.Looped,
+					Playing = snd.IsPlaying,
+				}
+			end
 			pcall(function()
-				activeBoxSound:Play()
+				if snd.SoundId ~= assetId then
+					snd.SoundId = assetId
+				end
+				snd.Looped = true
+				if snd.Volume < 1.0 then
+					snd.Volume = 1.8
+				end
+				if not snd.IsPlaying then
+					snd:Play()
+				end
 			end)
-		elseif not activeBoxSound.IsPlaying then
-			pcall(function()
-				activeBoxSound:Play()
-			end)
+		end
+	end
+
+	for _, rem in ipairs(myBoxRemotes) do
+		if rem and rem.Parent and isStrictlyMyBoxInstance(rem) then
+			if rem:IsA("RemoteEvent") then
+				pcall(function()
+					rem:FireServer(assetId)
+				end)
+				pcall(function()
+					rem:FireServer(numericId)
+				end)
+			elseif rem:IsA("RemoteFunction") then
+				task.spawn(function()
+					pcall(function()
+						rem:InvokeServer(assetId)
+					end)
+				end)
+			end
 		end
 	end
 end
 
 LocalPlayer.CharacterAdded:Connect(function()
-	task.wait(0.4)
+	task.wait(0.5)
 	if soundBoxEnabled then
-		stopProximitySoundBox()
+		scanMyBoxOnly()
 		syncProximitySoundBox()
 	end
 end)
@@ -966,77 +1054,77 @@ local function applyShaderTimePreset(presetName)
 		Lighting.GlobalShadows = true
 
 		if presetName == "Daytime" then
-			Lighting.ClockTime = 11.5
-			Lighting.Brightness = 4.2
-			Lighting.ShadowSoftness = 0.22
+			Lighting.ClockTime = 11.2
+			Lighting.Brightness = 2.65
+			Lighting.ShadowSoftness = 0.25
 			Lighting.EnvironmentSpecularScale = 1.0
-			Lighting.EnvironmentDiffuseScale = 1.0
-			Lighting.Ambient = Color3.fromRGB(145, 162, 188)
-			Lighting.OutdoorAmbient = Color3.fromRGB(205, 224, 248)
-			Lighting.ColorShift_Top = Color3.fromRGB(255, 250, 232)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(165, 195, 230)
-			Lighting.FogColor = Color3.fromRGB(212, 234, 255)
-			Lighting.FogStart = 180
+			Lighting.EnvironmentDiffuseScale = 0.95
+			Lighting.Ambient = Color3.fromRGB(118, 134, 158)
+			Lighting.OutdoorAmbient = Color3.fromRGB(168, 192, 224)
+			Lighting.ColorShift_Top = Color3.fromRGB(255, 244, 218)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(132, 166, 206)
+			Lighting.FogColor = Color3.fromRGB(196, 222, 248)
+			Lighting.FogStart = 200
 			Lighting.FogEnd = 7500
 
-			atmo.Density = 0.18
-			atmo.Offset = 0.22
-			atmo.Color = Color3.fromRGB(214, 236, 255)
-			atmo.Decay = Color3.fromRGB(140, 185, 240)
-			atmo.Glare = 0.42
-			atmo.Haze = 0.95
+			atmo.Density = 0.16
+			atmo.Offset = 0.2
+			atmo.Color = Color3.fromRGB(204, 228, 252)
+			atmo.Decay = Color3.fromRGB(125, 174, 232)
+			atmo.Glare = 0.22
+			atmo.Haze = 0.75
 
-			cc.Brightness = 0.08
+			cc.Brightness = 0.02
 			cc.Contrast = 0.24
-			cc.Saturation = 0.25
-			cc.TintColor = Color3.fromRGB(255, 252, 242)
+			cc.Saturation = 0.22
+			cc.TintColor = Color3.fromRGB(252, 250, 244)
 
-			bloom.Intensity = 0.95
-			bloom.Size = 32
-			bloom.Threshold = 0.85
+			bloom.Intensity = 0.36
+			bloom.Size = 20
+			bloom.Threshold = 1.25
 
-			sunRays.Intensity = 0.34
-			sunRays.Spread = 0.85
+			sunRays.Intensity = 0.15
+			sunRays.Spread = 0.72
 
 		elseif presetName == "Sunset" then
 			Lighting.ClockTime = 17.75
-			Lighting.Brightness = 3.85
+			Lighting.Brightness = 2.45
 			Lighting.ShadowSoftness = 0.32
 			Lighting.EnvironmentSpecularScale = 1.0
-			Lighting.EnvironmentDiffuseScale = 0.95
-			Lighting.Ambient = Color3.fromRGB(148, 102, 86)
-			Lighting.OutdoorAmbient = Color3.fromRGB(224, 146, 98)
-			Lighting.ColorShift_Top = Color3.fromRGB(255, 178, 104)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(120, 82, 108)
-			Lighting.FogColor = Color3.fromRGB(255, 174, 112)
-			Lighting.FogStart = 90
-			Lighting.FogEnd = 4200
+			Lighting.EnvironmentDiffuseScale = 0.92
+			Lighting.Ambient = Color3.fromRGB(116, 82, 72)
+			Lighting.OutdoorAmbient = Color3.fromRGB(186, 122, 84)
+			Lighting.ColorShift_Top = Color3.fromRGB(255, 168, 98)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(92, 64, 88)
+			Lighting.FogColor = Color3.fromRGB(238, 158, 104)
+			Lighting.FogStart = 110
+			Lighting.FogEnd = 4500
 
-			atmo.Density = 0.28
-			atmo.Offset = 0.3
-			atmo.Color = Color3.fromRGB(255, 184, 122)
-			atmo.Decay = Color3.fromRGB(226, 106, 68)
-			atmo.Glare = 0.65
-			atmo.Haze = 1.55
+			atmo.Density = 0.24
+			atmo.Offset = 0.28
+			atmo.Color = Color3.fromRGB(248, 172, 114)
+			atmo.Decay = Color3.fromRGB(206, 98, 62)
+			atmo.Glare = 0.32
+			atmo.Haze = 1.25
 
-			cc.Brightness = 0.07
+			cc.Brightness = 0.01
 			cc.Contrast = 0.26
-			cc.Saturation = 0.32
-			cc.TintColor = Color3.fromRGB(255, 226, 192)
+			cc.Saturation = 0.28
+			cc.TintColor = Color3.fromRGB(252, 220, 190)
 
-			bloom.Intensity = 1.15
-			bloom.Size = 36
-			bloom.Threshold = 0.78
+			bloom.Intensity = 0.44
+			bloom.Size = 24
+			bloom.Threshold = 1.18
 
-			sunRays.Intensity = 0.44
-			sunRays.Spread = 0.95
+			sunRays.Intensity = 0.2
+			sunRays.Spread = 0.82
 
 		elseif presetName == "Night" then
 			Lighting.ClockTime = 0.5
 			Lighting.Brightness = 1.25
 			Lighting.ShadowSoftness = 0.55
-			Lighting.EnvironmentSpecularScale = 0.85
-			Lighting.EnvironmentDiffuseScale = 0.75
+			Lighting.EnvironmentSpecularScale = 0.92
+			Lighting.EnvironmentDiffuseScale = 0.78
 			Lighting.Ambient = Color3.fromRGB(58, 72, 102)
 			Lighting.OutdoorAmbient = Color3.fromRGB(78, 96, 134)
 			Lighting.ColorShift_Top = Color3.fromRGB(124, 152, 212)
@@ -1049,86 +1137,86 @@ local function applyShaderTimePreset(presetName)
 			atmo.Offset = 0.2
 			atmo.Color = Color3.fromRGB(48, 68, 108)
 			atmo.Decay = Color3.fromRGB(22, 32, 56)
-			atmo.Glare = 0.18
+			atmo.Glare = 0.16
 			atmo.Haze = 1.35
 
-			cc.Brightness = 0.03
+			cc.Brightness = 0.02
 			cc.Contrast = 0.2
 			cc.Saturation = 0.12
 			cc.TintColor = Color3.fromRGB(214, 228, 255)
 
-			bloom.Intensity = 0.72
-			bloom.Size = 28
-			bloom.Threshold = 0.82
+			bloom.Intensity = 0.52
+			bloom.Size = 24
+			bloom.Threshold = 0.95
 
 			sunRays.Intensity = 0.08
 			sunRays.Spread = 0.6
 
 		elseif presetName == "Cloudy" then
 			Lighting.ClockTime = 14.5
-			Lighting.Brightness = 3.55
-			Lighting.ShadowSoftness = 0.45
+			Lighting.Brightness = 2.25
+			Lighting.ShadowSoftness = 0.42
 			Lighting.EnvironmentSpecularScale = 0.95
-			Lighting.EnvironmentDiffuseScale = 0.95
-			Lighting.Ambient = Color3.fromRGB(142, 152, 168)
-			Lighting.OutdoorAmbient = Color3.fromRGB(192, 204, 222)
-			Lighting.ColorShift_Top = Color3.fromRGB(238, 244, 255)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(154, 168, 188)
-			Lighting.FogColor = Color3.fromRGB(204, 216, 232)
-			Lighting.FogStart = 70
-			Lighting.FogEnd = 3200
+			Lighting.EnvironmentDiffuseScale = 0.9
+			Lighting.Ambient = Color3.fromRGB(114, 124, 140)
+			Lighting.OutdoorAmbient = Color3.fromRGB(158, 172, 192)
+			Lighting.ColorShift_Top = Color3.fromRGB(224, 232, 246)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(122, 138, 160)
+			Lighting.FogColor = Color3.fromRGB(186, 200, 218)
+			Lighting.FogStart = 90
+			Lighting.FogEnd = 3600
 
-			atmo.Density = 0.36
-			atmo.Offset = 0.35
-			atmo.Color = Color3.fromRGB(206, 218, 234)
-			atmo.Decay = Color3.fromRGB(156, 172, 194)
-			atmo.Glare = 0.35
-			atmo.Haze = 2.1
+			atmo.Density = 0.3
+			atmo.Offset = 0.3
+			atmo.Color = Color3.fromRGB(192, 206, 224)
+			atmo.Decay = Color3.fromRGB(132, 150, 174)
+			atmo.Glare = 0.18
+			atmo.Haze = 1.6
 
-			cc.Brightness = 0.06
+			cc.Brightness = 0.01
 			cc.Contrast = 0.22
-			cc.Saturation = 0.14
-			cc.TintColor = Color3.fromRGB(236, 244, 255)
+			cc.Saturation = 0.12
+			cc.TintColor = Color3.fromRGB(232, 240, 252)
 
-			bloom.Intensity = 0.85
-			bloom.Size = 30
-			bloom.Threshold = 0.82
+			bloom.Intensity = 0.34
+			bloom.Size = 22
+			bloom.Threshold = 1.2
 
-			sunRays.Intensity = 0.24
-			sunRays.Spread = 0.82
+			sunRays.Intensity = 0.12
+			sunRays.Spread = 0.72
 
 		elseif presetName == "Shore" then
 			Lighting.ClockTime = 9.2
-			Lighting.Brightness = 4.05
-			Lighting.ShadowSoftness = 0.25
+			Lighting.Brightness = 2.55
+			Lighting.ShadowSoftness = 0.28
 			Lighting.EnvironmentSpecularScale = 1.0
-			Lighting.EnvironmentDiffuseScale = 1.0
-			Lighting.Ambient = Color3.fromRGB(134, 166, 184)
-			Lighting.OutdoorAmbient = Color3.fromRGB(196, 232, 248)
-			Lighting.ColorShift_Top = Color3.fromRGB(246, 254, 255)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(138, 204, 224)
-			Lighting.FogColor = Color3.fromRGB(198, 238, 250)
-			Lighting.FogStart = 140
+			Lighting.EnvironmentDiffuseScale = 0.95
+			Lighting.Ambient = Color3.fromRGB(112, 142, 162)
+			Lighting.OutdoorAmbient = Color3.fromRGB(164, 204, 224)
+			Lighting.ColorShift_Top = Color3.fromRGB(236, 248, 255)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(112, 178, 204)
+			Lighting.FogColor = Color3.fromRGB(184, 228, 244)
+			Lighting.FogStart = 160
 			Lighting.FogEnd = 6800
 
-			atmo.Density = 0.21
-			atmo.Offset = 0.24
-			atmo.Color = Color3.fromRGB(204, 240, 252)
-			atmo.Decay = Color3.fromRGB(122, 194, 226)
-			atmo.Glare = 0.48
-			atmo.Haze = 1.15
+			atmo.Density = 0.19
+			atmo.Offset = 0.22
+			atmo.Color = Color3.fromRGB(192, 232, 248)
+			atmo.Decay = Color3.fromRGB(106, 178, 214)
+			atmo.Glare = 0.24
+			atmo.Haze = 0.95
 
-			cc.Brightness = 0.08
+			cc.Brightness = 0.02
 			cc.Contrast = 0.24
-			cc.Saturation = 0.28
-			cc.TintColor = Color3.fromRGB(244, 252, 255)
+			cc.Saturation = 0.24
+			cc.TintColor = Color3.fromRGB(240, 250, 255)
 
-			bloom.Intensity = 1.02
-			bloom.Size = 34
-			bloom.Threshold = 0.8
+			bloom.Intensity = 0.38
+			bloom.Size = 22
+			bloom.Threshold = 1.22
 
-			sunRays.Intensity = 0.36
-			sunRays.Spread = 0.88
+			sunRays.Intensity = 0.16
+			sunRays.Spread = 0.76
 		end
 	end)
 end
@@ -1649,20 +1737,19 @@ setters.esp = setEsp
 makeTextInputCard(pages["Tool TM"], "Sound Box ID", soundIdInput, "e.g. 1843404009", function(txt)
 	soundIdInput = txt
 	if soundBoxEnabled then
+		scanMyBoxOnly()
 		syncProximitySoundBox()
 	end
 end)
 
-makeSliderCard(pages["Tool TM"], "Sound Box Range", 15, 250, soundMaxDist, " m", function(v)
-	soundMaxDist = v
-	if activeBoxSound then
-		activeBoxSound.RollOffMaxDistance = soundMaxDist
-	end
-end)
-
-local _, setSoundBox = makeToggleRow(pages["Tool TM"], "Proximity Sound Box", false, function(on)
+local _, setSoundBox = makeToggleRow(pages["Tool TM"], "My Sound Box", false, function(on)
 	soundBoxEnabled = on
-	syncProximitySoundBox()
+	if on then
+		scanMyBoxOnly()
+		syncProximitySoundBox()
+	else
+		stopProximitySoundBox()
+	end
 end)
 setters.soundBox = setSoundBox
 
@@ -1956,6 +2043,10 @@ RunService.Heartbeat:Connect(function(dt)
 	local root = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"))
 
 	if soundBoxEnabled then
+		if now - lastBoxScan >= 1.5 then
+			lastBoxScan = now
+			scanMyBoxOnly()
+		end
 		syncProximitySoundBox()
 	end
 
