@@ -1033,7 +1033,9 @@ end
 local function destroyThemeTmDome()
 	if themeTmDomeGroup then
 		pcall(function()
-			themeTmDomeGroup:Destroy()
+			if themeTmDomeGroup.folder then
+				themeTmDomeGroup.folder:Destroy()
+			end
 		end)
 		themeTmDomeGroup = nil
 	end
@@ -1052,7 +1054,7 @@ local function resolveThemeTmImageAsset()
 end
 
 local function ensureThemeTmDome()
-	if themeTmDomeGroup and themeTmDomeGroup.Parent then
+	if themeTmDomeGroup and themeTmDomeGroup.folder and themeTmDomeGroup.folder.Parent then
 		return themeTmDomeGroup
 	end
 
@@ -1064,22 +1066,21 @@ local function ensureThemeTmDome()
 	dome.Name = "TM_DarkSky_Sphere"
 	dome.Shape = Enum.PartType.Ball
 	dome.Material = Enum.Material.SmoothPlastic
-	dome.Color = Color3.fromRGB(4, 5, 10)
-	dome.Size = Vector3.new(2600, 2600, 2600)
+	dome.Color = Color3.fromRGB(3, 4, 8)
+	dome.Size = Vector3.new(1800, 1800, 1800)
 	dome.Anchored = true
 	dome.CanCollide = false
 	dome.CanTouch = false
 	dome.CanQuery = false
 	dome.CastShadow = false
-	dome.Transparency = 0.05
+	dome.Transparency = 0.08
 	dome.Parent = folder
 
 	local imgAsset = resolveThemeTmImageAsset()
 
-	-- Mat anh nhan vat do phia tren bau troi, chon goc nhin nhu dang nhin xuong mat dat
 	local skyImgAnchor = Instance.new("Part")
 	skyImgAnchor.Name = "TM_SkyCharacter_Anchor"
-	skyImgAnchor.Size = Vector3.new(4, 4, 4)
+	skyImgAnchor.Size = Vector3.new(2, 2, 2)
 	skyImgAnchor.Transparency = 1
 	skyImgAnchor.Anchored = true
 	skyImgAnchor.CanCollide = false
@@ -1089,30 +1090,29 @@ local function ensureThemeTmDome()
 
 	local bbImg = Instance.new("BillboardGui")
 	bbImg.Name = "TM_SkyCharacter_Billboard"
-	bbImg.Size = UDim2.new(0, 560, 0, 560)
-	bbImg.StudsOffsetWorldSpace = Vector3.new(0, 0, 0)
-	bbImg.MaxDistance = 2500
+	bbImg.Adornee = skyImgAnchor
+	bbImg.Size = UDim2.new(0, 480, 0, 480)
+	bbImg.StudsOffset = Vector3.new(0, 0, 0)
+	bbImg.MaxDistance = 2200
 	bbImg.AlwaysOnTop = false
-	bbImg.Face = Enum.NormalId.Bottom
 	bbImg.Parent = skyImgAnchor
 
 	local imgLbl = Instance.new("ImageLabel")
-	imgLbl.Size = UDim2.new(0.82, 0, 0.82, 0)
-	imgLbl.Position = UDim2.new(0.09, 0, 0.09, 0)
+	imgLbl.Size = UDim2.new(0.78, 0, 0.78, 0)
+	imgLbl.Position = UDim2.new(0.11, 0, 0.11, 0)
 	imgLbl.BackgroundTransparency = 1
 	imgLbl.Image = imgAsset
 	imgLbl.ImageColor3 = Color3.fromRGB(255, 72, 72)
-	imgLbl.ImageTransparency = 0.14
+	imgLbl.ImageTransparency = 0.16
 	imgLbl.ScaleType = Enum.ScaleType.Fit
 	imgLbl.Parent = bbImg
 
-	-- Chu THAIMION mau do tren bau troi, chura khoang trong nho cho thoang
 	local redTextLbl = Instance.new("TextLabel")
-	redTextLbl.Size = UDim2.new(1, 0, 0.16, 0)
+	redTextLbl.Size = UDim2.new(1, 0, 0.15, 0)
 	redTextLbl.Position = UDim2.new(0, 0, 0.02, 0)
 	redTextLbl.BackgroundTransparency = 1
 	redTextLbl.Text = "THAIMION"
-	redTextLbl.TextColor3 = Color3.fromRGB(255, 24, 24)
+	redTextLbl.TextColor3 = Color3.fromRGB(255, 22, 22)
 	redTextLbl.TextStrokeColor3 = Color3.fromRGB(70, 0, 0)
 	redTextLbl.TextStrokeTransparency = 0.2
 	redTextLbl.TextScaled = true
@@ -1120,8 +1120,8 @@ local function ensureThemeTmDome()
 	redTextLbl.Parent = bbImg
 
 	local redSubLbl = Instance.new("TextLabel")
-	redSubLbl.Size = UDim2.new(0.7, 0, 0.06, 0)
-	redSubLbl.Position = UDim2.new(0.15, 0, 0.92, 0)
+	redSubLbl.Size = UDim2.new(0.68, 0, 0.06, 0)
+	redSubLbl.Position = UDim2.new(0.16, 0, 0.92, 0)
 	redSubLbl.BackgroundTransparency = 1
 	redSubLbl.Text = "THAIMION"
 	redSubLbl.TextColor3 = Color3.fromRGB(255, 36, 36)
@@ -1156,10 +1156,9 @@ local function updateThemeTmDome()
 
 	pcall(function()
 		g.dome.Position = centerPos
-		-- Dat anh o tren cao va xoay huong xuong mat dat
 		g.skyImgAnchor.CFrame = CFrame.lookAt(
-			centerPos + Vector3.new(0, 560, -140),
-			centerPos + Vector3.new(0, -120, 40)
+			centerPos + Vector3.new(0, 420, -110),
+			centerPos + Vector3.new(0, -120, 30)
 		)
 	end)
 end
@@ -1247,7 +1246,6 @@ local function applyShaderTimePreset(presetName)
 
 	pcall(function()
 		Lighting.GlobalShadows = true
-		-- Tang do bong phan xa va do sang cho giong anh chup/shader bong that
 		Lighting.EnvironmentSpecularScale = 1.0
 		Lighting.EnvironmentDiffuseScale = 1.0
 
@@ -1472,7 +1470,6 @@ local function applyShaderTimePreset(presetName)
 			dof.NearIntensity = 0
 
 		elseif presetName == "Theme TM" then
-			-- Bau troi den tham + hinh nhan vat do + chu THAIMION mau do
 			lockedClockTime = 0
 			lockedLatitude = 45
 			Lighting.ClockTime = 0
