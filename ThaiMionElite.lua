@@ -3,6 +3,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
 local Stats = game:GetService("Stats")
 local CoreGui = game:GetService("CoreGui")
 
@@ -403,7 +404,7 @@ local function selectTab(name)
 		item.button.BackgroundTransparency = active and 0.16 or THEME.GlassCardAlpha
 		item.button.TextColor3 = active and THEME.TextWhite or THEME.TextDark
 		if item.stroke then
-			item.stroke.Color = active and THEME.StrokeSoft or THEME.StrokeSoft
+			item.stroke.Color = THEME.StrokeSoft
 			item.stroke.Transparency = active and 0.12 or 0.25
 		end
 	end
@@ -428,7 +429,7 @@ local function makeToggleRow(parent, labelPrefix, initialState, onToggle)
 	btn.Font = Enum.Font.GothamBold
 	btn.Parent = parent
 	addCorner(btn, 10)
-	local st = addStroke(btn, state and THEME.StrokeSoft or THEME.StrokeSoft, 1.25, state and 0.12 or 0.24)
+	local st = addStroke(btn, THEME.StrokeSoft, 1.25, state and 0.12 or 0.24)
 
 	local function refresh()
 		btn.Text = labelPrefix .. "   •   " .. (state and "ON" or "OFF")
@@ -595,6 +596,8 @@ local aimHeadEnabled = false
 local aimFov = 140
 local wallbangEnabled = false
 local espEnabled = false
+local brightMapEnabled = false
+local fixLagEnabled = false
 
 local selectedTarget = nil
 local tpButtonActive = false
@@ -608,6 +611,110 @@ local pullOrbitEnabled = false
 local setters = {}
 local espObjects = {}
 local flingSpinAngle = 0
+local savedLighting = nil
+
+local function captureLightingOnce()
+	if savedLighting then
+		return
+	end
+	savedLighting = {
+		ClockTime = Lighting.ClockTime,
+		Brightness = Lighting.Brightness,
+		GlobalShadows = Lighting.GlobalShadows,
+		FogStart = Lighting.FogStart,
+		FogEnd = Lighting.FogEnd,
+		FogColor = Lighting.FogColor,
+		Ambient = Lighting.Ambient,
+		OutdoorAmbient = Lighting.OutdoorAmbient,
+		EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale,
+		EnvironmentDiffuseScale = Lighting.EnvironmentDiffuseScale,
+	}
+end
+
+local function applyBrightMap(on)
+	captureLightingOnce()
+	if on then
+		pcall(function()
+			Lighting.ClockTime = 14
+			Lighting.Brightness = 2.6
+			Lighting.GlobalShadows = false
+			Lighting.FogStart = 0
+			Lighting.FogEnd = 100000
+			Lighting.Ambient = Color3.fromRGB(190, 195, 205)
+			Lighting.OutdoorAmbient = Color3.fromRGB(215, 220, 230)
+			for _, eff in ipairs(Lighting:GetChildren()) do
+				if eff:IsA("Atmosphere") then
+					eff.Density = 0
+					eff.Haze = 0
+				elseif eff:IsA("ColorCorrectionEffect") or eff:IsA("BloomEffect") or eff:IsA("BlurEffect") or eff:IsA("SunRaysEffect") then
+					eff.Enabled = false
+				end
+			end
+		end)
+	else
+		pcall(function()
+			if savedLighting then
+				Lighting.ClockTime = savedLighting.ClockTime
+				Lighting.Brightness = savedLighting.Brightness
+				Lighting.GlobalShadows = savedLighting.GlobalShadows
+				Lighting.FogStart = savedLighting.FogStart
+				Lighting.FogEnd = savedLighting.FogEnd
+				Lighting.FogColor = savedLighting.FogColor
+				Lighting.Ambient = savedLighting.Ambient
+				Lighting.OutdoorAmbient = savedLighting.OutdoorAmbient
+				Lighting.EnvironmentSpecularScale = savedLighting.EnvironmentSpecularScale
+				Lighting.EnvironmentDiffuseScale = savedLighting.EnvironmentDiffuseScale
+			end
+		end)
+	end
+end
+
+local function applyFixLag(on)
+	if not on then
+		return
+	end
+	pcall(function()
+		Lighting.GlobalShadows = false
+		Lighting.EnvironmentSpecularScale = 0
+		Lighting.EnvironmentDiffuseScale = 0
+		if settings and settings().Rendering then
+			settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+		end
+	end)
+	pcall(function()
+		local terrain = Workspace:FindFirstChildOfClass("Terrain")
+		if terrain then
+			terrain.WaterWaveSize = 0
+			terrain.WaterWaveSpeed = 0
+			terrain.WaterReflectance = 0
+			terrain.WaterTransparency = 0.85
+		end
+	end)
+	local cleaned = 0
+	for _, obj in ipairs(Workspace:GetDescendants()) do
+		if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") then
+			pcall(function()
+				obj.Enabled = false
+			end)
+			cleaned += 1
+		elseif obj:IsA("Decal") or obj:IsA("Texture") then
+			pcall(function()
+				obj.Transparency = 1
+			end)
+			cleaned += 1
+		elseif obj:IsA("BasePart") then
+			pcall(function()
+				obj.CastShadow = false
+				if obj.Material == Enum.Material.Glass or obj.Material == Enum.Material.SmoothPlastic then
+					obj.Material = Enum.Material.Plastic
+				end
+			end)
+		end
+		if cleaned >= 600 then
+			break
+		end
+	end
+end
 
 local function clearEspForPlayer(plr)
 	local data = espObjects[plr]
@@ -773,6 +880,20 @@ local _, setEsp = makeToggleRow(pages.Main, "ESP Rainbow & Name", false, functio
 end)
 setters.esp = setEsp
 
+local _, setBrightMap = makeToggleRow(pages.Main, "Bright Map", false, function(on)
+	brightMapEnabled = on
+	applyBrightMap(on)
+end)
+setters.brightMap = setBrightMap
+
+local _, setFixLag = makeToggleRow(pages.Main, "Fix Lag (FPS Boost)", false, function(on)
+	fixLagEnabled = on
+	if on then
+		applyFixLag(true)
+	end
+end)
+setters.fixLag = setFixLag
+
 local _, setTpBtn = makeToggleRow(pages.Teleport, "Activate TP Button", false, function(on)
 	tpButtonActive = on
 	QuickTPBtn.Visible = on
@@ -896,6 +1017,7 @@ resetBtn.Activated:Connect(function()
 	for _, fn in pairs(setters) do
 		fn(false)
 	end
+	applyBrightMap(false)
 	local char = LocalPlayer.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if hum then
@@ -1037,6 +1159,14 @@ RunService.Heartbeat:Connect(function(dt)
 		hum.WalkSpeed = speedValue
 	end
 
+	if brightMapEnabled and Lighting.ClockTime ~= 14 then
+		pcall(function()
+			Lighting.ClockTime = 14
+			Lighting.Brightness = 2.6
+			Lighting.GlobalShadows = false
+		end)
+	end
+
 	if antiFallEnabled and root and root.AssemblyLinearVelocity.Y < -85 then
 		root.AssemblyLinearVelocity = Vector3.new(root.AssemblyLinearVelocity.X, -35, root.AssemblyLinearVelocity.Z)
 	end
@@ -1063,25 +1193,26 @@ RunService.Heartbeat:Connect(function(dt)
 	if flingTargetEnabled and selectedTarget and char and root then
 		local _, tRoot = getTargetHeadOrRoot(selectedTarget)
 		if tRoot then
-			flingSpinAngle += dt * 45
-			local contactOffset = Vector3.new(math.cos(flingSpinAngle) * 1.4, 0, math.sin(flingSpinAngle) * 1.4)
-			local targetPos = tRoot.Position + contactOffset
-			local flingCF = CFrame.new(targetPos) * CFrame.Angles(0, flingSpinAngle, math.rad(35))
+			flingSpinAngle += dt * 58
+			local phase = math.sin(flingSpinAngle * 0.5)
+			local radialOffset = Vector3.new(math.cos(flingSpinAngle) * 0.85, phase * 0.9, math.sin(flingSpinAngle) * 0.85)
+			local contactPos = tRoot.Position + radialOffset
+			local spinCF = CFrame.new(contactPos)
+				* CFrame.Angles(flingSpinAngle * 1.4, flingSpinAngle * 2.1, math.rad(55 * phase))
 			if hum then
 				hum.Sit = false
 			end
-			root.CFrame = flingCF
+			root.CFrame = spinCF
 			pcall(function()
-				char:PivotTo(flingCF)
+				char:PivotTo(spinCF)
 			end)
-			local pushOut = (tRoot.Position - root.Position)
-			if pushOut.Magnitude < 0.25 then
-				pushOut = Vector3.new(math.cos(flingSpinAngle), 0.6, math.sin(flingSpinAngle))
-			else
-				pushOut = (pushOut.Unit + Vector3.new(0, 0.55, 0)).Unit
-			end
-			root.AssemblyLinearVelocity = pushOut * 145
-			root.AssemblyAngularVelocity = Vector3.new(260, 420, 260)
+			local launchDir = Vector3.new(
+				math.cos(flingSpinAngle) * 0.65,
+				1.35,
+				math.sin(flingSpinAngle) * 0.65
+			).Unit
+			root.AssemblyLinearVelocity = launchDir * 210
+			root.AssemblyAngularVelocity = Vector3.new(520, 760, 520)
 		end
 	end
 
