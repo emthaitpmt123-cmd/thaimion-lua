@@ -712,6 +712,7 @@ local espObjects = {}
 local flingSpinAngle = 0
 local savedLighting = nil
 local setFakeFpsInput = nil
+local plasticRunning = false
 
 local function applyJumpToHumanoid(hum, val)
 	if not hum then
@@ -784,56 +785,76 @@ local function applyBrightMap(on)
 	end
 end
 
-local function applyPlasticFixLag(on)
-	if not on then
+local function isAnyPlayerCharacterDescendant(obj)
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr.Character and obj:IsDescendantOf(plr.Character) then
+			return true
+		end
+	end
+	return false
+end
+
+local function startSmoothPlasticStrip()
+	if plasticRunning then
 		return
 	end
-	pcall(function()
-		Workspace.InterpolationThrottling = Enum.InterpolationThrottlingMode.Enabled
-		if settings and settings().Rendering then
-			settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
-		end
-	end)
-	pcall(function()
-		local terrain = Workspace:FindFirstChildOfClass("Terrain")
-		if terrain then
-			terrain.WaterWaveSize = 0
-			terrain.WaterWaveSpeed = 0
-			terrain.WaterReflectance = 0
-			terrain.WaterTransparency = 0.9
-		end
-	end)
-	local count = 0
-	for _, obj in ipairs(Workspace:GetDescendants()) do
-		if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") then
-			pcall(function()
-				obj.Enabled = false
-			end)
-			count += 1
-		elseif obj:IsA("Decal") or obj:IsA("Texture") then
-			pcall(function()
-				obj.Transparency = 1
-			end)
-			count += 1
-		elseif obj:IsA("BasePart") then
-			pcall(function()
-				obj.Material = Enum.Material.Plastic
-				obj.CastShadow = false
-				if obj:IsA("MeshPart") then
-					obj.TextureID = ""
+	plasticRunning = true
+	task.spawn(function()
+		pcall(function()
+			if settings and settings().Rendering then
+				settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+			end
+		end)
+		pcall(function()
+			local terrain = Workspace:FindFirstChildOfClass("Terrain")
+			if terrain then
+				terrain.WaterWaveSize = 0
+				terrain.WaterWaveSpeed = 0
+				terrain.WaterReflectance = 0
+				terrain.WaterTransparency = 0.95
+			end
+		end)
+
+		local all = Workspace:GetDescendants()
+		local step = 0
+		for _, obj in ipairs(all) do
+			if not fixLagEnabled then
+				break
+			end
+			if not isAnyPlayerCharacterDescendant(obj) then
+				if obj:IsA("SurfaceAppearance") then
+					pcall(function()
+						obj:Destroy()
+					end)
+				elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") or obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
+					pcall(function()
+						obj.Enabled = false
+					end)
+				elseif obj:IsA("Decal") or obj:IsA("Texture") then
+					pcall(function()
+						obj.Transparency = 1
+					end)
+				elseif obj:IsA("BasePart") then
+					pcall(function()
+						obj.Material = Enum.Material.SmoothPlastic
+						obj.CastShadow = false
+						if obj:IsA("MeshPart") then
+							obj.TextureID = ""
+						end
+					end)
+				elseif obj:IsA("SpecialMesh") then
+					pcall(function()
+						obj.TextureId = ""
+					end)
 				end
-			end)
-			count += 1
-		elseif obj:IsA("SpecialMesh") then
-			pcall(function()
-				obj.TextureId = ""
-			end)
-			count += 1
+			end
+			step += 1
+			if step % 180 == 0 then
+				task.wait()
+			end
 		end
-		if count >= 1400 then
-			break
-		end
-	end
+		plasticRunning = false
+	end)
 end
 
 local function applyIncreaseFps(on)
@@ -1083,10 +1104,10 @@ local _, setAntiFall = makeToggleRow(pages.Main, "Anti-Fall", false, function(on
 end)
 setters.antiFall = setAntiFall
 
-local _, setFixLag = makeToggleRow(pages.Main, "Fix Lag (Plastic)", false, function(on)
+local _, setFixLag = makeToggleRow(pages.Main, "Fix Lag (Smooth Plastic)", false, function(on)
 	fixLagEnabled = on
 	if on then
-		applyPlasticFixLag(true)
+		startSmoothPlasticStrip()
 	end
 end)
 setters.fixLag = setFixLag
@@ -1222,7 +1243,7 @@ local _, setFlingTarget = makeToggleRow(pages.Teleport, "Fling Target", false, f
 end)
 setters.flingTarget = setFlingTarget
 
--- TAB AIM (Aim Head + FOV + Wallbang + Noclip + ESP Rainbow & Name)
+-- TAB AIM
 local _, setAimHead = makeToggleRow(pages.Aim, "Aim Head (FOV)", false, function(on)
 	aimHeadEnabled = on
 	fovRingFrame.Visible = on
@@ -1332,7 +1353,6 @@ end
 local cachedProps = {}
 local lastPropScan = 0
 local lastRemoteScan = 0
-local lastPlasticScan = 0
 local lastFakeFpsBroadcast = 0
 local cachedRemotes = {}
 local spamPulseTimer = 0
@@ -1450,11 +1470,6 @@ RunService.Heartbeat:Connect(function(dt)
 			lastFakeFpsBroadcast = now
 			broadcastFakeFpsRemotes(fakeFpsValue)
 		end
-	end
-
-	if fixLagEnabled and now - lastPlasticScan >= 2.5 then
-		lastPlasticScan = now
-		applyPlasticFixLag(true)
 	end
 
 	if brightMapEnabled and Lighting.ClockTime ~= 14 then
