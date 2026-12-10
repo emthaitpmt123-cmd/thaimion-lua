@@ -715,7 +715,7 @@ local function makeTextInputCard(parent, titlePrefix, defaultText, placeholderTe
 	box.BorderSizePixel = 0
 	box.ClearTextOnFocus = false
 	box.Text = currentStr
-	box.PlaceholderText = placeholderText or "Enter ID..."
+	box.PlaceholderText = placeholderText or "Please enter the music ID"
 	box.TextColor3 = THEME.TextDark
 	box.PlaceholderColor3 = THEME.TextSub
 	box.TextSize = 11.5
@@ -762,7 +762,7 @@ local pullRange = 700
 local pullOrbitEnabled = false
 
 local soundBoxEnabled = false
-local soundIdInput = "132151809709601"
+local soundIdInput = ""
 local fakeBoxSound = nil
 local fakeBoxAttachment = nil
 local fakeAudioPlayer = nil
@@ -773,6 +773,10 @@ local lastRetryClock = 0
 local activeThemePreset = nil
 local lockedClockTime = nil
 local lockedLatitude = nil
+
+-- Neu executor ho tro getcustomasset thi dien duong dan file anh vao day, con khong thi de trong
+local localCustomImagePath = ""
+local themeTmDomeGroup = nil
 
 local setters = {}
 local themeSetters = {}
@@ -1026,7 +1030,142 @@ local function getOrCreateShaderInstance(className, name)
 	return inst
 end
 
+local function destroyThemeTmDome()
+	if themeTmDomeGroup then
+		pcall(function()
+			themeTmDomeGroup:Destroy()
+		end)
+		themeTmDomeGroup = nil
+	end
+end
+
+local function resolveThemeTmImageAsset()
+	if localCustomImagePath ~= "" and getcustomasset then
+		local ok, asset = pcall(function()
+			return getcustomasset(localCustomImagePath)
+		end)
+		if ok and asset and tostring(asset) ~= "" then
+			return tostring(asset)
+		end
+	end
+	return "rbxassetid://1000124325"
+end
+
+local function ensureThemeTmDome()
+	if themeTmDomeGroup and themeTmDomeGroup.Parent then
+		return themeTmDomeGroup
+	end
+
+	local folder = Instance.new("Folder")
+	folder.Name = "TM_DarkSky_DomeGroup"
+	folder.Parent = Workspace
+
+	local dome = Instance.new("Part")
+	dome.Name = "TM_DarkSky_Sphere"
+	dome.Shape = Enum.PartType.Ball
+	dome.Material = Enum.Material.SmoothPlastic
+	dome.Color = Color3.fromRGB(4, 5, 10)
+	dome.Size = Vector3.new(2600, 2600, 2600)
+	dome.Anchored = true
+	dome.CanCollide = false
+	dome.CanTouch = false
+	dome.CanQuery = false
+	dome.CastShadow = false
+	dome.Transparency = 0.05
+	dome.Parent = folder
+
+	local imgAsset = resolveThemeTmImageAsset()
+
+	-- Mat anh nhan vat do phia tren bau troi, chon goc nhin nhu dang nhin xuong mat dat
+	local skyImgAnchor = Instance.new("Part")
+	skyImgAnchor.Name = "TM_SkyCharacter_Anchor"
+	skyImgAnchor.Size = Vector3.new(4, 4, 4)
+	skyImgAnchor.Transparency = 1
+	skyImgAnchor.Anchored = true
+	skyImgAnchor.CanCollide = false
+	skyImgAnchor.CanTouch = false
+	skyImgAnchor.CanQuery = false
+	skyImgAnchor.Parent = folder
+
+	local bbImg = Instance.new("BillboardGui")
+	bbImg.Name = "TM_SkyCharacter_Billboard"
+	bbImg.Size = UDim2.new(0, 560, 0, 560)
+	bbImg.StudsOffsetWorldSpace = Vector3.new(0, 0, 0)
+	bbImg.MaxDistance = 2500
+	bbImg.AlwaysOnTop = false
+	bbImg.Face = Enum.NormalId.Bottom
+	bbImg.Parent = skyImgAnchor
+
+	local imgLbl = Instance.new("ImageLabel")
+	imgLbl.Size = UDim2.new(0.82, 0, 0.82, 0)
+	imgLbl.Position = UDim2.new(0.09, 0, 0.09, 0)
+	imgLbl.BackgroundTransparency = 1
+	imgLbl.Image = imgAsset
+	imgLbl.ImageColor3 = Color3.fromRGB(255, 72, 72)
+	imgLbl.ImageTransparency = 0.14
+	imgLbl.ScaleType = Enum.ScaleType.Fit
+	imgLbl.Parent = bbImg
+
+	-- Chu THAIMION mau do tren bau troi, chura khoang trong nho cho thoang
+	local redTextLbl = Instance.new("TextLabel")
+	redTextLbl.Size = UDim2.new(1, 0, 0.16, 0)
+	redTextLbl.Position = UDim2.new(0, 0, 0.02, 0)
+	redTextLbl.BackgroundTransparency = 1
+	redTextLbl.Text = "THAIMION"
+	redTextLbl.TextColor3 = Color3.fromRGB(255, 24, 24)
+	redTextLbl.TextStrokeColor3 = Color3.fromRGB(70, 0, 0)
+	redTextLbl.TextStrokeTransparency = 0.2
+	redTextLbl.TextScaled = true
+	redTextLbl.Font = Enum.Font.GothamBlack
+	redTextLbl.Parent = bbImg
+
+	local redSubLbl = Instance.new("TextLabel")
+	redSubLbl.Size = UDim2.new(0.7, 0, 0.06, 0)
+	redSubLbl.Position = UDim2.new(0.15, 0, 0.92, 0)
+	redSubLbl.BackgroundTransparency = 1
+	redSubLbl.Text = "THAIMION"
+	redSubLbl.TextColor3 = Color3.fromRGB(255, 36, 36)
+	redSubLbl.TextStrokeColor3 = Color3.fromRGB(50, 0, 0)
+	redSubLbl.TextStrokeTransparency = 0.3
+	redSubLbl.TextScaled = true
+	redSubLbl.Font = Enum.Font.GothamBold
+	redSubLbl.Parent = bbImg
+
+	themeTmDomeGroup = {
+		folder = folder,
+		dome = dome,
+		skyImgAnchor = skyImgAnchor,
+	}
+	return themeTmDomeGroup
+end
+
+local function updateThemeTmDome()
+	if activeThemePreset ~= "Theme TM" then
+		destroyThemeTmDome()
+		return
+	end
+
+	local g = ensureThemeTmDome()
+	local cam = Workspace.CurrentCamera
+	local centerPos = cam and cam.CFrame.Position or Vector3.new(0, 40, 0)
+	local char = LocalPlayer.Character
+	local root = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Head"))
+	if root then
+		centerPos = Vector3.new(root.Position.X, math.max(root.Position.Y, centerPos.Y), root.Position.Z)
+	end
+
+	pcall(function()
+		g.dome.Position = centerPos
+		-- Dat anh o tren cao va xoay huong xuong mat dat
+		g.skyImgAnchor.CFrame = CFrame.lookAt(
+			centerPos + Vector3.new(0, 560, -140),
+			centerPos + Vector3.new(0, -120, 40)
+		)
+	end)
+end
+
 local function removeCustomShaders()
+	destroyThemeTmDome()
 	for _, n in ipairs({
 		"TM_Shader_Sky",
 		"TM_Shader_Atmosphere",
@@ -1083,6 +1222,10 @@ local function applyShaderTimePreset(presetName)
 		setters.brightMap(false)
 	end
 
+	if presetName ~= "Theme TM" then
+		destroyThemeTmDome()
+	end
+
 	for _, child in ipairs(Lighting:GetChildren()) do
 		if child:IsA("Sky") and child.Name ~= "TM_Shader_Sky" then
 			pcall(function() child:Destroy() end)
@@ -1104,228 +1247,270 @@ local function applyShaderTimePreset(presetName)
 
 	pcall(function()
 		Lighting.GlobalShadows = true
+		-- Tang do bong phan xa va do sang cho giong anh chup/shader bong that
 		Lighting.EnvironmentSpecularScale = 1.0
 		Lighting.EnvironmentDiffuseScale = 1.0
 
 		if presetName == "Daytime" then
-			lockedClockTime = 12.45
-			lockedLatitude = 18
+			lockedClockTime = 12.5
+			lockedLatitude = 16
 			Lighting.ClockTime = lockedClockTime
 			Lighting.GeographicLatitude = lockedLatitude
-			Lighting.Brightness = 3.45
-			Lighting.ExposureCompensation = 0.14
-			Lighting.ShadowSoftness = 0.18
-			Lighting.Ambient = Color3.fromRGB(130, 146, 170)
-			Lighting.OutdoorAmbient = Color3.fromRGB(182, 206, 238)
-			Lighting.ColorShift_Top = Color3.fromRGB(255, 250, 232)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(138, 174, 218)
-			Lighting.FogColor = Color3.fromRGB(190, 224, 255)
-			Lighting.FogStart = 250
-			Lighting.FogEnd = 9000
+			Lighting.Brightness = 4.2
+			Lighting.ExposureCompensation = 0.24
+			Lighting.ShadowSoftness = 0.14
+			Lighting.Ambient = Color3.fromRGB(135, 152, 178)
+			Lighting.OutdoorAmbient = Color3.fromRGB(192, 218, 248)
+			Lighting.ColorShift_Top = Color3.fromRGB(255, 252, 238)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(142, 180, 226)
+			Lighting.FogColor = Color3.fromRGB(194, 226, 255)
+			Lighting.FogStart = 280
+			Lighting.FogEnd = 10000
 
-			sky.SunAngularSize = 26
+			sky.SunAngularSize = 30
 			sky.MoonAngularSize = 11
 			sky.StarCount = 0
 
-			atmo.Density = 0.18
-			atmo.Offset = 0.25
-			atmo.Color = Color3.fromRGB(198, 228, 255)
-			atmo.Decay = Color3.fromRGB(112, 168, 236)
-			atmo.Glare = 0.42
-			atmo.Haze = 0.85
+			atmo.Density = 0.16
+			atmo.Offset = 0.24
+			atmo.Color = Color3.fromRGB(202, 232, 255)
+			atmo.Decay = Color3.fromRGB(108, 170, 242)
+			atmo.Glare = 0.65
+			atmo.Haze = 0.75
 
-			cc.Brightness = 0.03
-			cc.Contrast = 0.26
-			cc.Saturation = 0.24
-			cc.TintColor = Color3.fromRGB(255, 253, 246)
+			cc.Brightness = 0.05
+			cc.Contrast = 0.34
+			cc.Saturation = 0.28
+			cc.TintColor = Color3.fromRGB(255, 254, 248)
 
-			bloom.Intensity = 0.55
-			bloom.Size = 24
-			bloom.Threshold = 1.15
+			bloom.Intensity = 0.78
+			bloom.Size = 28
+			bloom.Threshold = 1.0
 
-			sunRays.Intensity = 0.28
-			sunRays.Spread = 0.82
+			sunRays.Intensity = 0.42
+			sunRays.Spread = 0.88
 
 			dof.FarIntensity = 0.08
-			dof.FocusDistance = 160
-			dof.InFocusRadius = 90
+			dof.FocusDistance = 170
+			dof.InFocusRadius = 95
 			dof.NearIntensity = 0
 
 		elseif presetName == "Sunset" then
-			lockedClockTime = 17.96
-			lockedLatitude = 24
+			lockedClockTime = 17.95
+			lockedLatitude = 22
 			Lighting.ClockTime = lockedClockTime
 			Lighting.GeographicLatitude = lockedLatitude
-			Lighting.Brightness = 2.95
-			Lighting.ExposureCompensation = 0.08
-			Lighting.ShadowSoftness = 0.34
-			Lighting.Ambient = Color3.fromRGB(128, 84, 72)
-			Lighting.OutdoorAmbient = Color3.fromRGB(214, 128, 78)
-			Lighting.ColorShift_Top = Color3.fromRGB(255, 160, 82)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(96, 58, 86)
-			Lighting.FogColor = Color3.fromRGB(246, 146, 84)
-			Lighting.FogStart = 90
-			Lighting.FogEnd = 4200
+			Lighting.Brightness = 3.5
+			Lighting.ExposureCompensation = 0.16
+			Lighting.ShadowSoftness = 0.28
+			Lighting.Ambient = Color3.fromRGB(136, 86, 72)
+			Lighting.OutdoorAmbient = Color3.fromRGB(228, 132, 74)
+			Lighting.ColorShift_Top = Color3.fromRGB(255, 164, 78)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(98, 54, 86)
+			Lighting.FogColor = Color3.fromRGB(250, 142, 76)
+			Lighting.FogStart = 95
+			Lighting.FogEnd = 4600
 
-			sky.SunAngularSize = 32
+			sky.SunAngularSize = 36
 			sky.MoonAngularSize = 11
-			sky.StarCount = 450
+			sky.StarCount = 500
 
-			atmo.Density = 0.28
+			atmo.Density = 0.26
 			atmo.Offset = 0.34
-			atmo.Color = Color3.fromRGB(255, 162, 92)
-			atmo.Decay = Color3.fromRGB(218, 82, 46)
-			atmo.Glare = 0.58
-			atmo.Haze = 1.55
+			atmo.Color = Color3.fromRGB(255, 160, 86)
+			atmo.Decay = Color3.fromRGB(224, 78, 42)
+			atmo.Glare = 0.78
+			atmo.Haze = 1.45
 
-			cc.Brightness = 0.02
-			cc.Contrast = 0.3
-			cc.Saturation = 0.34
-			cc.TintColor = Color3.fromRGB(255, 214, 178)
+			cc.Brightness = 0.04
+			cc.Contrast = 0.36
+			cc.Saturation = 0.38
+			cc.TintColor = Color3.fromRGB(255, 212, 174)
 
-			bloom.Intensity = 0.68
-			bloom.Size = 28
-			bloom.Threshold = 1.05
+			bloom.Intensity = 0.88
+			bloom.Size = 32
+			bloom.Threshold = 0.95
 
-			sunRays.Intensity = 0.38
-			sunRays.Spread = 0.92
+			sunRays.Intensity = 0.52
+			sunRays.Spread = 0.96
+
+			dof.FarIntensity = 0.12
+			dof.FocusDistance = 140
+			dof.InFocusRadius = 80
+			dof.NearIntensity = 0
+
+		elseif presetName == "Night" then
+			lockedClockTime = 0.5
+			lockedLatitude = 26
+			Lighting.ClockTime = lockedClockTime
+			Lighting.GeographicLatitude = lockedLatitude
+			Lighting.Brightness = 1.65
+			Lighting.ExposureCompensation = 0.12
+			Lighting.ShadowSoftness = 0.35
+			Lighting.Ambient = Color3.fromRGB(58, 76, 118)
+			Lighting.OutdoorAmbient = Color3.fromRGB(84, 110, 162)
+			Lighting.ColorShift_Top = Color3.fromRGB(130, 170, 240)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(28, 40, 72)
+			Lighting.FogColor = Color3.fromRGB(18, 28, 52)
+			Lighting.FogStart = 60
+			Lighting.FogEnd = 2800
+
+			sky.SunAngularSize = 14
+			sky.MoonAngularSize = 20
+			sky.StarCount = 5000
+
+			atmo.Density = 0.3
+			atmo.Offset = 0.22
+			atmo.Color = Color3.fromRGB(46, 72, 128)
+			atmo.Decay = Color3.fromRGB(14, 24, 50)
+			atmo.Glare = 0.34
+			atmo.Haze = 1.3
+
+			cc.Brightness = 0.04
+			cc.Contrast = 0.32
+			cc.Saturation = 0.22
+			cc.TintColor = Color3.fromRGB(210, 230, 255)
+
+			bloom.Intensity = 0.85
+			bloom.Size = 30
+			bloom.Threshold = 0.85
+
+			sunRays.Intensity = 0.2
+			sunRays.Spread = 0.72
+
+			dof.FarIntensity = 0.1
+			dof.FocusDistance = 150
+			dof.InFocusRadius = 85
+			dof.NearIntensity = 0
+
+		elseif presetName == "Cloudy" then
+			lockedClockTime = 15.3
+			lockedLatitude = 30
+			Lighting.ClockTime = lockedClockTime
+			Lighting.GeographicLatitude = lockedLatitude
+			Lighting.Brightness = 2.6
+			Lighting.ExposureCompensation = 0.1
+			Lighting.ShadowSoftness = 0.55
+			Lighting.Ambient = Color3.fromRGB(128, 140, 158)
+			Lighting.OutdoorAmbient = Color3.fromRGB(176, 192, 214)
+			Lighting.ColorShift_Top = Color3.fromRGB(228, 238, 252)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(126, 144, 168)
+			Lighting.FogColor = Color3.fromRGB(188, 204, 224)
+			Lighting.FogStart = 75
+			Lighting.FogEnd = 3600
+
+			sky.SunAngularSize = 20
+			sky.MoonAngularSize = 11
+			sky.StarCount = 0
+
+			atmo.Density = 0.34
+			atmo.Offset = 0.34
+			atmo.Color = Color3.fromRGB(196, 214, 236)
+			atmo.Decay = Color3.fromRGB(128, 150, 178)
+			atmo.Glare = 0.32
+			atmo.Haze = 1.85
+
+			cc.Brightness = 0.03
+			cc.Contrast = 0.28
+			cc.Saturation = 0.16
+			cc.TintColor = Color3.fromRGB(236, 244, 255)
+
+			bloom.Intensity = 0.52
+			bloom.Size = 26
+			bloom.Threshold = 1.1
+
+			sunRays.Intensity = 0.22
+			sunRays.Spread = 0.8
 
 			dof.FarIntensity = 0.12
 			dof.FocusDistance = 130
 			dof.InFocusRadius = 75
 			dof.NearIntensity = 0
 
-		elseif presetName == "Night" then
-			lockedClockTime = 0.58
-			lockedLatitude = 28
-			Lighting.ClockTime = lockedClockTime
-			Lighting.GeographicLatitude = lockedLatitude
-			Lighting.Brightness = 1.35
-			Lighting.ExposureCompensation = 0.04
-			Lighting.ShadowSoftness = 0.52
-			Lighting.Ambient = Color3.fromRGB(54, 70, 106)
-			Lighting.OutdoorAmbient = Color3.fromRGB(76, 98, 142)
-			Lighting.ColorShift_Top = Color3.fromRGB(122, 158, 224)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(30, 42, 70)
-			Lighting.FogColor = Color3.fromRGB(20, 30, 54)
-			Lighting.FogStart = 55
-			Lighting.FogEnd = 2600
-
-			sky.SunAngularSize = 14
-			sky.MoonAngularSize = 18
-			sky.StarCount = 4500
-
-			atmo.Density = 0.34
-			atmo.Offset = 0.22
-			atmo.Color = Color3.fromRGB(44, 68, 118)
-			atmo.Decay = Color3.fromRGB(16, 26, 52)
-			atmo.Glare = 0.22
-			atmo.Haze = 1.45
-
-			cc.Brightness = 0.02
-			cc.Contrast = 0.24
-			cc.Saturation = 0.16
-			cc.TintColor = Color3.fromRGB(208, 226, 255)
-
-			bloom.Intensity = 0.64
-			bloom.Size = 26
-			bloom.Threshold = 0.92
-
-			sunRays.Intensity = 0.14
-			sunRays.Spread = 0.68
-
-			dof.FarIntensity = 0.1
-			dof.FocusDistance = 140
-			dof.InFocusRadius = 80
-			dof.NearIntensity = 0
-
-		elseif presetName == "Cloudy" then
-			lockedClockTime = 15.35
-			lockedLatitude = 32
-			Lighting.ClockTime = lockedClockTime
-			Lighting.GeographicLatitude = lockedLatitude
-			Lighting.Brightness = 2.15
-			Lighting.ExposureCompensation = 0.02
-			Lighting.ShadowSoftness = 0.65
-			Lighting.Ambient = Color3.fromRGB(122, 132, 148)
-			Lighting.OutdoorAmbient = Color3.fromRGB(164, 178, 198)
-			Lighting.ColorShift_Top = Color3.fromRGB(220, 230, 244)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(124, 140, 162)
-			Lighting.FogColor = Color3.fromRGB(184, 198, 216)
-			Lighting.FogStart = 70
-			Lighting.FogEnd = 3200
-
-			sky.SunAngularSize = 18
-			sky.MoonAngularSize = 11
-			sky.StarCount = 0
-
-			atmo.Density = 0.38
-			atmo.Offset = 0.35
-			atmo.Color = Color3.fromRGB(190, 206, 226)
-			atmo.Decay = Color3.fromRGB(130, 148, 172)
-			atmo.Glare = 0.2
-			atmo.Haze = 2.1
-
-			cc.Brightness = 0.01
-			cc.Contrast = 0.2
-			cc.Saturation = 0.1
-			cc.TintColor = Color3.fromRGB(232, 240, 252)
-
-			bloom.Intensity = 0.36
-			bloom.Size = 22
-			bloom.Threshold = 1.22
-
-			sunRays.Intensity = 0.14
-			sunRays.Spread = 0.75
-
-			dof.FarIntensity = 0.14
-			dof.FocusDistance = 120
-			dof.InFocusRadius = 70
-			dof.NearIntensity = 0
-
 		elseif presetName == "Shore" then
-			lockedClockTime = 8.58
-			lockedLatitude = 16
+			lockedClockTime = 8.65
+			lockedLatitude = 15
 			Lighting.ClockTime = lockedClockTime
 			Lighting.GeographicLatitude = lockedLatitude
-			Lighting.Brightness = 2.95
-			Lighting.ExposureCompensation = 0.1
-			Lighting.ShadowSoftness = 0.26
-			Lighting.Ambient = Color3.fromRGB(116, 148, 168)
-			Lighting.OutdoorAmbient = Color3.fromRGB(168, 212, 232)
-			Lighting.ColorShift_Top = Color3.fromRGB(242, 250, 255)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(108, 182, 210)
-			Lighting.FogColor = Color3.fromRGB(178, 228, 246)
-			Lighting.FogStart = 180
-			Lighting.FogEnd = 7500
+			Lighting.Brightness = 3.65
+			Lighting.ExposureCompensation = 0.2
+			Lighting.ShadowSoftness = 0.2
+			Lighting.Ambient = Color3.fromRGB(122, 156, 178)
+			Lighting.OutdoorAmbient = Color3.fromRGB(178, 224, 244)
+			Lighting.ColorShift_Top = Color3.fromRGB(246, 252, 255)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(106, 186, 218)
+			Lighting.FogColor = Color3.fromRGB(180, 232, 250)
+			Lighting.FogStart = 200
+			Lighting.FogEnd = 8500
 
-			sky.SunAngularSize = 24
+			sky.SunAngularSize = 28
 			sky.MoonAngularSize = 11
 			sky.StarCount = 0
 
-			atmo.Density = 0.2
-			atmo.Offset = 0.24
-			atmo.Color = Color3.fromRGB(186, 232, 250)
-			atmo.Decay = Color3.fromRGB(98, 176, 216)
-			atmo.Glare = 0.34
-			atmo.Haze = 1.0
+			atmo.Density = 0.18
+			atmo.Offset = 0.22
+			atmo.Color = Color3.fromRGB(188, 236, 255)
+			atmo.Decay = Color3.fromRGB(94, 178, 222)
+			atmo.Glare = 0.55
+			atmo.Haze = 0.9
 
-			cc.Brightness = 0.02
-			cc.Contrast = 0.25
-			cc.Saturation = 0.26
-			cc.TintColor = Color3.fromRGB(240, 252, 255)
+			cc.Brightness = 0.04
+			cc.Contrast = 0.32
+			cc.Saturation = 0.32
+			cc.TintColor = Color3.fromRGB(244, 254, 255)
 
-			bloom.Intensity = 0.48
-			bloom.Size = 24
-			bloom.Threshold = 1.15
+			bloom.Intensity = 0.72
+			bloom.Size = 28
+			bloom.Threshold = 1.02
 
-			sunRays.Intensity = 0.24
-			sunRays.Spread = 0.8
+			sunRays.Intensity = 0.36
+			sunRays.Spread = 0.86
 
 			dof.FarIntensity = 0.08
-			dof.FocusDistance = 160
-			dof.InFocusRadius = 90
+			dof.FocusDistance = 170
+			dof.InFocusRadius = 95
 			dof.NearIntensity = 0
+
+		elseif presetName == "Theme TM" then
+			-- Bau troi den tham + hinh nhan vat do + chu THAIMION mau do
+			lockedClockTime = 0
+			lockedLatitude = 45
+			Lighting.ClockTime = 0
+			Lighting.GeographicLatitude = 45
+			Lighting.Brightness = 0.35
+			Lighting.ExposureCompensation = -0.15
+			Lighting.ShadowSoftness = 0.3
+			Lighting.Ambient = Color3.fromRGB(12, 12, 18)
+			Lighting.OutdoorAmbient = Color3.fromRGB(18, 18, 28)
+			Lighting.ColorShift_Top = Color3.fromRGB(8, 8, 14)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(4, 4, 8)
+			Lighting.FogColor = Color3.fromRGB(4, 4, 8)
+			Lighting.FogStart = 180
+			Lighting.FogEnd = 2400
+
+			sky.CelestialBodiesShown = false
+			sky.StarCount = 0
+
+			atmo.Density = 0.45
+			atmo.Offset = 0.1
+			atmo.Color = Color3.fromRGB(6, 6, 12)
+			atmo.Decay = Color3.fromRGB(2, 2, 6)
+			atmo.Glare = 0
+			atmo.Haze = 0.5
+
+			cc.Brightness = -0.04
+			cc.Contrast = 0.25
+			cc.Saturation = 0.25
+			cc.TintColor = Color3.fromRGB(255, 220, 220)
+
+			bloom.Intensity = 0.65
+			bloom.Size = 24
+			bloom.Threshold = 0.9
+
+			sunRays.Intensity = 0
+			dof.Enabled = false
+
+			updateThemeTmDome()
 		end
 	end)
 end
@@ -1845,7 +2030,7 @@ end)
 setters.esp = setEsp
 
 -- TOOL TM TAB
-makeTextInputCard(pages["Tool TM"], "Sound Box ID", soundIdInput, "Paste any Sound ID...", function(txt)
+makeTextInputCard(pages["Tool TM"], "Sound Box ID", soundIdInput, "Please enter the music ID", function(txt)
 	soundIdInput = txt
 	if soundBoxEnabled then
 		syncProximitySoundBox()
@@ -1952,6 +2137,11 @@ local _, setShore = makeToggleRow(pages.Theme, "Shore", false, function(on)
 	selectTimeTheme("Shore", on)
 end)
 themeSetters.Shore = setShore
+
+local _, setThemeTm = makeToggleRow(pages.Theme, "Theme TM", false, function(on)
+	selectTimeTheme("Theme TM", on)
+end)
+themeSetters["Theme TM"] = setThemeTm
 
 local resetThemeBtn = Instance.new("TextButton")
 resetThemeBtn.Size = UDim2.new(1, -2, 0, 36)
@@ -2188,6 +2378,10 @@ RunService.Heartbeat:Connect(function(dt)
 				Lighting.GeographicLatitude = lockedLatitude
 			end
 		end)
+	end
+
+	if activeThemePreset == "Theme TM" then
+		updateThemeTmDome()
 	end
 
 	if soundBoxEnabled then
