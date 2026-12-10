@@ -1369,17 +1369,46 @@ local function isPartInAnyCharacter(part)
 	return false
 end
 
-local function refreshPropCache(char)
-	local list = {}
+local function isPartPullable(part, char, originPos)
+	if not part or not part.Parent or not part:IsA("BasePart") then
+		return false
+	end
+	if part.Anchored then
+		return false
+	end
+	if char and part:IsDescendantOf(char) then
+		return false
+	end
+	if isPartInAnyCharacter(part) then
+		return false
+	end
+	if part.Name == "Terrain" or part:IsDescendantOf(Workspace.Terrain) then
+		return false
+	end
+	local dist = (part.Position - originPos).Magnitude
+	return dist <= pullRange
+end
+
+local function refreshPropCache(char, originPos)
+	local candidates = {}
 	for _, obj in ipairs(Workspace:GetDescendants()) do
-		if obj:IsA("BasePart") and not obj.Anchored and not obj:IsDescendantOf(char) then
-			if not isPartInAnyCharacter(obj) then
-				table.insert(list, obj)
-				if #list >= 260 then
-					break
-				end
-			end
+		if isPartPullable(obj, char, originPos) then
+			local d = (obj.Position - originPos).Magnitude
+			table.insert(candidates, { part = obj, dist = d })
 		end
+	end
+
+	table.sort(candidates, function(a, b)
+		return a.dist < b.dist
+	end)
+
+	local list = {}
+	for i = 1, math.min(#candidates, 500) do
+		local p = candidates[i].part
+		pcall(function()
+			p:SetNetworkOwner(LocalPlayer)
+		end)
+		table.insert(list, p)
 	end
 	cachedProps = list
 end
@@ -1506,60 +1535,74 @@ RunService.Heartbeat:Connect(function(dt)
 	if flingTargetEnabled and selectedTarget and char and root then
 		local _, tRoot = getTargetHeadOrRoot(selectedTarget)
 		if tRoot then
-			flingSpinAngle += dt * 58
-			local phase = math.sin(flingSpinAngle * 0.5)
-			local radialOffset = Vector3.new(math.cos(flingSpinAngle) * 0.85, phase * 0.9, math.sin(flingSpinAngle) * 0.85)
-			local contactPos = tRoot.Position + radialOffset
-			local spinCF = CFrame.new(contactPos)
-				* CFrame.Angles(flingSpinAngle * 1.4, flingSpinAngle * 2.1, math.rad(55 * phase))
+			flingSpinAngle += dt * 78
+			local wave = math.sin(flingSpinAngle * 0.65)
+			local offset = Vector3.new(
+				math.cos(flingSpinAngle) * 1.15,
+				wave * 1.15,
+				math.sin(flingSpinAngle) * 1.15
+			)
+			local slamPos = tRoot.Position + offset + (tRoot.AssemblyLinearVelocity * 0.04)
+			local slamCF = CFrame.new(slamPos)
+				* CFrame.Angles(flingSpinAngle * 2.1, flingSpinAngle * 2.9, math.rad(72 * wave))
+
 			if hum then
 				hum.Sit = false
 			end
-			root.CFrame = spinCF
+			root.CFrame = slamCF
 			pcall(function()
-				char:PivotTo(spinCF)
+				char:PivotTo(slamCF)
 			end)
-			local launchDir = Vector3.new(
-				math.cos(flingSpinAngle) * 0.65,
-				1.35,
-				math.sin(flingSpinAngle) * 0.65
+
+			local flingDir = Vector3.new(
+				math.cos(flingSpinAngle) * 0.95,
+				1.75,
+				math.sin(flingSpinAngle) * 0.95
 			).Unit
-			root.AssemblyLinearVelocity = launchDir * 210
-			root.AssemblyAngularVelocity = Vector3.new(520, 760, 520)
+			root.AssemblyLinearVelocity = flingDir * 360
+			root.AssemblyAngularVelocity = Vector3.new(950, 1250, 950)
 		end
 	end
 
 	if pullOrbitEnabled and root and char then
-		if now - lastPropScan >= 0.3 then
+		if now - lastPropScan >= 0.22 then
 			lastPropScan = now
-			refreshPropCache(char)
+			refreshPropCache(char, root.Position)
 		end
 
-		orbitAngle += dt * 6.0
+		orbitAngle += dt * 7.2
 		local handled = 0
 		for i = #cachedProps, 1, -1 do
 			local obj = cachedProps[i]
-			if not obj or not obj.Parent or obj.Anchored then
+			if not isPartPullable(obj, char, root.Position) then
 				table.remove(cachedProps, i)
 			else
-				local dist = (obj.Position - root.Position).Magnitude
-				if dist <= pullRange then
-					pcall(function()
-						obj:SetNetworkOwner(LocalPlayer)
-					end)
-					local ringRadius = 6.5 + ((handled % 4) * 3.2)
-					local heightOffset = 1.5 + ((handled % 5) * 1.8)
-					local theta = orbitAngle + (handled * 0.55)
-					local desiredPos = root.Position + Vector3.new(
-						math.cos(theta) * ringRadius,
-						heightOffset,
-						math.sin(theta) * ringRadius
-					)
-					obj.AssemblyLinearVelocity = (desiredPos - obj.Position) * 15
-					obj.AssemblyAngularVelocity = Vector3.new(18, 28, 18)
-					handled += 1
+				pcall(function()
+					obj.CanCollide = false
+				end)
+				pcall(function()
+					obj:SetNetworkOwner(LocalPlayer)
+				end)
+
+				local ringIdx = handled % 6
+				local ringRadius = 5.5 + (ringIdx * 2.8)
+				local heightOffset = 1.2 + ((handled % 7) * 1.65)
+				local theta = orbitAngle + (handled * 0.42)
+				local desiredPos = root.Position + Vector3.new(
+					math.cos(theta) * ringRadius,
+					heightOffset,
+					math.sin(theta) * ringRadius
+				)
+				local delta = desiredPos - obj.Position
+				local pullVel = delta * 24
+				if pullVel.Magnitude > 220 then
+					pullVel = pullVel.Unit * 220
 				end
-				if handled >= 160 then
+				obj.AssemblyLinearVelocity = pullVel
+				obj.AssemblyAngularVelocity = Vector3.new(26, 42, 26)
+				handled += 1
+
+				if handled >= 320 then
 					break
 				end
 			end
