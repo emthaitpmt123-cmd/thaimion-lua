@@ -354,6 +354,8 @@ TabBar.Parent = MainFrame
 local TabLayout = Instance.new("UIListLayout")
 TabLayout.FillDirection = Enum.FillDirection.Horizontal
 TabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+TabLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+TabLayout.SortOrder = Enum.SortOrder.LayoutOrder
 TabLayout.Padding = UDim.new(0, 6)
 TabLayout.Parent = TabBar
 
@@ -713,7 +715,7 @@ local function makeTextInputCard(parent, titlePrefix, defaultText, placeholderTe
 	box.BorderSizePixel = 0
 	box.ClearTextOnFocus = false
 	box.Text = currentStr
-	box.PlaceholderText = placeholderText or "Nhập ID..."
+	box.PlaceholderText = placeholderText or "Enter ID..."
 	box.TextColor3 = THEME.TextDark
 	box.PlaceholderColor3 = THEME.TextSub
 	box.TextSize = 11.5
@@ -761,7 +763,7 @@ local pullOrbitEnabled = false
 
 local soundBoxEnabled = false
 local soundIdInput = "1843404009"
-local soundMaxDist = 75
+local soundMaxDist = 80
 local activeBoxSound = nil
 
 local activeThemePreset = nil
@@ -820,7 +822,7 @@ local function syncProximitySoundBox()
 		local snd = Instance.new("Sound")
 		snd.Name = "TM_ProximitySpeakerSound"
 		snd.Looped = true
-		snd.Volume = 2.2
+		snd.Volume = 2.5
 		snd.RollOffMode = Enum.RollOffMode.Linear
 		snd.RollOffMinDistance = 6
 		snd.RollOffMaxDistance = soundMaxDist
@@ -962,106 +964,79 @@ local function applyShaderTimePreset(presetName)
 
 	pcall(function()
 		Lighting.GlobalShadows = true
-		Lighting.EnvironmentSpecularScale = 0.65
-		Lighting.EnvironmentDiffuseScale = 0.85
 
-		if presetName == "Morning" then
-			Lighting.ClockTime = 7.25
-			Lighting.Brightness = 2.35
-			Lighting.ShadowSoftness = 0.35
-			Lighting.Ambient = Color3.fromRGB(132, 146, 168)
-			Lighting.OutdoorAmbient = Color3.fromRGB(168, 182, 205)
-			Lighting.ColorShift_Top = Color3.fromRGB(255, 240, 214)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(178, 198, 224)
-			Lighting.FogColor = Color3.fromRGB(218, 232, 248)
-			Lighting.FogStart = 120
-			Lighting.FogEnd = 4500
+		if presetName == "Daytime" then
+			Lighting.ClockTime = 11.5
+			Lighting.Brightness = 4.2
+			Lighting.ShadowSoftness = 0.22
+			Lighting.EnvironmentSpecularScale = 1.0
+			Lighting.EnvironmentDiffuseScale = 1.0
+			Lighting.Ambient = Color3.fromRGB(145, 162, 188)
+			Lighting.OutdoorAmbient = Color3.fromRGB(205, 224, 248)
+			Lighting.ColorShift_Top = Color3.fromRGB(255, 250, 232)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(165, 195, 230)
+			Lighting.FogColor = Color3.fromRGB(212, 234, 255)
+			Lighting.FogStart = 180
+			Lighting.FogEnd = 7500
 
-			atmo.Density = 0.24
-			atmo.Offset = 0.25
-			atmo.Color = Color3.fromRGB(224, 236, 250)
-			atmo.Decay = Color3.fromRGB(172, 196, 224)
-			atmo.Glare = 0.18
-			atmo.Haze = 1.1
+			atmo.Density = 0.18
+			atmo.Offset = 0.22
+			atmo.Color = Color3.fromRGB(214, 236, 255)
+			atmo.Decay = Color3.fromRGB(140, 185, 240)
+			atmo.Glare = 0.42
+			atmo.Haze = 0.95
 
-			cc.Brightness = 0.04
-			cc.Contrast = 0.12
-			cc.Saturation = 0.14
-			cc.TintColor = Color3.fromRGB(255, 249, 238)
+			cc.Brightness = 0.08
+			cc.Contrast = 0.24
+			cc.Saturation = 0.25
+			cc.TintColor = Color3.fromRGB(255, 252, 242)
 
-			bloom.Intensity = 0.45
-			bloom.Size = 22
-			bloom.Threshold = 1.15
+			bloom.Intensity = 0.95
+			bloom.Size = 32
+			bloom.Threshold = 0.85
 
-			sunRays.Intensity = 0.16
-			sunRays.Spread = 0.72
-
-		elseif presetName == "Noon" then
-			Lighting.ClockTime = 12.25
-			Lighting.Brightness = 3.1
-			Lighting.ShadowSoftness = 0.15
-			Lighting.Ambient = Color3.fromRGB(152, 162, 178)
-			Lighting.OutdoorAmbient = Color3.fromRGB(192, 204, 220)
-			Lighting.ColorShift_Top = Color3.fromRGB(255, 252, 244)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(190, 208, 230)
-			Lighting.FogColor = Color3.fromRGB(205, 228, 255)
-			Lighting.FogStart = 250
-			Lighting.FogEnd = 8000
-
-			atmo.Density = 0.16
-			atmo.Offset = 0.18
-			atmo.Color = Color3.fromRGB(204, 228, 255)
-			atmo.Decay = Color3.fromRGB(145, 185, 235)
-			atmo.Glare = 0.12
-			atmo.Haze = 0.65
-
-			cc.Brightness = 0.05
-			cc.Contrast = 0.16
-			cc.Saturation = 0.18
-			cc.TintColor = Color3.fromRGB(255, 253, 248)
-
-			bloom.Intensity = 0.38
-			bloom.Size = 18
-			bloom.Threshold = 1.35
-
-			sunRays.Intensity = 0.12
-			sunRays.Spread = 0.6
+			sunRays.Intensity = 0.34
+			sunRays.Spread = 0.85
 
 		elseif presetName == "Sunset" then
-			Lighting.ClockTime = 17.65
-			Lighting.Brightness = 2.45
-			Lighting.ShadowSoftness = 0.42
-			Lighting.Ambient = Color3.fromRGB(136, 102, 92)
-			Lighting.OutdoorAmbient = Color3.fromRGB(196, 134, 98)
-			Lighting.ColorShift_Top = Color3.fromRGB(255, 176, 112)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(122, 88, 108)
-			Lighting.FogColor = Color3.fromRGB(248, 172, 118)
-			Lighting.FogStart = 80
-			Lighting.FogEnd = 3600
+			Lighting.ClockTime = 17.75
+			Lighting.Brightness = 3.85
+			Lighting.ShadowSoftness = 0.32
+			Lighting.EnvironmentSpecularScale = 1.0
+			Lighting.EnvironmentDiffuseScale = 0.95
+			Lighting.Ambient = Color3.fromRGB(148, 102, 86)
+			Lighting.OutdoorAmbient = Color3.fromRGB(224, 146, 98)
+			Lighting.ColorShift_Top = Color3.fromRGB(255, 178, 104)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(120, 82, 108)
+			Lighting.FogColor = Color3.fromRGB(255, 174, 112)
+			Lighting.FogStart = 90
+			Lighting.FogEnd = 4200
 
-			atmo.Density = 0.34
-			atmo.Offset = 0.35
-			atmo.Color = Color3.fromRGB(255, 182, 124)
-			atmo.Decay = Color3.fromRGB(218, 112, 78)
-			atmo.Glare = 0.45
-			atmo.Haze = 1.85
+			atmo.Density = 0.28
+			atmo.Offset = 0.3
+			atmo.Color = Color3.fromRGB(255, 184, 122)
+			atmo.Decay = Color3.fromRGB(226, 106, 68)
+			atmo.Glare = 0.65
+			atmo.Haze = 1.55
 
-			cc.Brightness = 0.03
-			cc.Contrast = 0.18
-			cc.Saturation = 0.24
-			cc.TintColor = Color3.fromRGB(255, 224, 194)
+			cc.Brightness = 0.07
+			cc.Contrast = 0.26
+			cc.Saturation = 0.32
+			cc.TintColor = Color3.fromRGB(255, 226, 192)
 
-			bloom.Intensity = 0.72
-			bloom.Size = 28
-			bloom.Threshold = 0.95
+			bloom.Intensity = 1.15
+			bloom.Size = 36
+			bloom.Threshold = 0.78
 
-			sunRays.Intensity = 0.28
-			sunRays.Spread = 0.88
+			sunRays.Intensity = 0.44
+			sunRays.Spread = 0.95
 
 		elseif presetName == "Night" then
 			Lighting.ClockTime = 0.5
 			Lighting.Brightness = 1.25
 			Lighting.ShadowSoftness = 0.55
+			Lighting.EnvironmentSpecularScale = 0.85
+			Lighting.EnvironmentDiffuseScale = 0.75
 			Lighting.Ambient = Color3.fromRGB(58, 72, 102)
 			Lighting.OutdoorAmbient = Color3.fromRGB(78, 96, 134)
 			Lighting.ColorShift_Top = Color3.fromRGB(124, 152, 212)
@@ -1074,20 +1049,86 @@ local function applyShaderTimePreset(presetName)
 			atmo.Offset = 0.2
 			atmo.Color = Color3.fromRGB(48, 68, 108)
 			atmo.Decay = Color3.fromRGB(22, 32, 56)
-			atmo.Glare = 0.15
+			atmo.Glare = 0.18
 			atmo.Haze = 1.35
 
-			cc.Brightness = 0.02
-			cc.Contrast = 0.16
-			cc.Saturation = 0.08
+			cc.Brightness = 0.03
+			cc.Contrast = 0.2
+			cc.Saturation = 0.12
 			cc.TintColor = Color3.fromRGB(214, 228, 255)
 
-			bloom.Intensity = 0.58
-			bloom.Size = 24
-			bloom.Threshold = 0.9
+			bloom.Intensity = 0.72
+			bloom.Size = 28
+			bloom.Threshold = 0.82
 
-			sunRays.Intensity = 0.06
-			sunRays.Spread = 0.55
+			sunRays.Intensity = 0.08
+			sunRays.Spread = 0.6
+
+		elseif presetName == "Cloudy" then
+			Lighting.ClockTime = 14.5
+			Lighting.Brightness = 3.55
+			Lighting.ShadowSoftness = 0.45
+			Lighting.EnvironmentSpecularScale = 0.95
+			Lighting.EnvironmentDiffuseScale = 0.95
+			Lighting.Ambient = Color3.fromRGB(142, 152, 168)
+			Lighting.OutdoorAmbient = Color3.fromRGB(192, 204, 222)
+			Lighting.ColorShift_Top = Color3.fromRGB(238, 244, 255)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(154, 168, 188)
+			Lighting.FogColor = Color3.fromRGB(204, 216, 232)
+			Lighting.FogStart = 70
+			Lighting.FogEnd = 3200
+
+			atmo.Density = 0.36
+			atmo.Offset = 0.35
+			atmo.Color = Color3.fromRGB(206, 218, 234)
+			atmo.Decay = Color3.fromRGB(156, 172, 194)
+			atmo.Glare = 0.35
+			atmo.Haze = 2.1
+
+			cc.Brightness = 0.06
+			cc.Contrast = 0.22
+			cc.Saturation = 0.14
+			cc.TintColor = Color3.fromRGB(236, 244, 255)
+
+			bloom.Intensity = 0.85
+			bloom.Size = 30
+			bloom.Threshold = 0.82
+
+			sunRays.Intensity = 0.24
+			sunRays.Spread = 0.82
+
+		elseif presetName == "Shore" then
+			Lighting.ClockTime = 9.2
+			Lighting.Brightness = 4.05
+			Lighting.ShadowSoftness = 0.25
+			Lighting.EnvironmentSpecularScale = 1.0
+			Lighting.EnvironmentDiffuseScale = 1.0
+			Lighting.Ambient = Color3.fromRGB(134, 166, 184)
+			Lighting.OutdoorAmbient = Color3.fromRGB(196, 232, 248)
+			Lighting.ColorShift_Top = Color3.fromRGB(246, 254, 255)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(138, 204, 224)
+			Lighting.FogColor = Color3.fromRGB(198, 238, 250)
+			Lighting.FogStart = 140
+			Lighting.FogEnd = 6800
+
+			atmo.Density = 0.21
+			atmo.Offset = 0.24
+			atmo.Color = Color3.fromRGB(204, 240, 252)
+			atmo.Decay = Color3.fromRGB(122, 194, 226)
+			atmo.Glare = 0.48
+			atmo.Haze = 1.15
+
+			cc.Brightness = 0.08
+			cc.Contrast = 0.24
+			cc.Saturation = 0.28
+			cc.TintColor = Color3.fromRGB(244, 252, 255)
+
+			bloom.Intensity = 1.02
+			bloom.Size = 34
+			bloom.Threshold = 0.8
+
+			sunRays.Intensity = 0.36
+			sunRays.Spread = 0.88
 		end
 	end)
 end
@@ -1366,7 +1407,7 @@ local function getTargetHeadOrRoot(plr)
 	return head, root
 end
 
--- TAB MAIN
+-- MAIN TAB
 local _, setSpeed = makeToggleRow(pages.Main, "Speed", false, function(on)
 	speedEnabled = on
 	local char = LocalPlayer.Character
@@ -1470,7 +1511,7 @@ local _, setFakeFps = makeToggleRow(pages.Main, "Fake FPS (Head Map)", false, fu
 end)
 setters.fakeFps = setFakeFps
 
--- TAB TELEPORT
+-- TELEPORT TAB
 local _, setTpBtn = makeToggleRow(pages.Teleport, "Activate TP Button", false, function(on)
 	tpButtonActive = on
 	QuickTPBtn.Visible = on
@@ -1574,7 +1615,7 @@ local _, setFlingTarget = makeToggleRow(pages.Teleport, "Fling Target", false, f
 end)
 setters.flingTarget = setFlingTarget
 
--- TAB AIM
+-- AIM TAB
 local _, setAimHead = makeToggleRow(pages.Aim, "Aim Head (FOV)", false, function(on)
 	aimHeadEnabled = on
 	fovRingFrame.Visible = on
@@ -1604,22 +1645,22 @@ local _, setEsp = makeToggleRow(pages.Aim, "ESP Rainbow & Name", false, function
 end)
 setters.esp = setEsp
 
--- TAB TOOL TM
-makeTextInputCard(pages["Tool TM"], "Sound ID Nhạc", soundIdInput, "VD: 1843404009", function(txt)
+-- TOOL TM TAB
+makeTextInputCard(pages["Tool TM"], "Sound Box ID", soundIdInput, "e.g. 1843404009", function(txt)
 	soundIdInput = txt
 	if soundBoxEnabled then
 		syncProximitySoundBox()
 	end
 end)
 
-makeSliderCard(pages["Tool TM"], "Tầm Nghe Loa Box", 15, 250, soundMaxDist, " m", function(v)
+makeSliderCard(pages["Tool TM"], "Sound Box Range", 15, 250, soundMaxDist, " m", function(v)
 	soundMaxDist = v
 	if activeBoxSound then
 		activeBoxSound.RollOffMaxDistance = soundMaxDist
 	end
 end)
 
-local _, setSoundBox = makeToggleRow(pages["Tool TM"], "Phát Nhạc Box (Gần To Xa Nhỏ)", false, function(on)
+local _, setSoundBox = makeToggleRow(pages["Tool TM"], "Proximity Sound Box", false, function(on)
 	soundBoxEnabled = on
 	syncProximitySoundBox()
 end)
@@ -1670,7 +1711,7 @@ resetBtn.Activated:Connect(function()
 	end
 end)
 
--- TAB THEME (SHADER 4 BUỔI)
+-- THEME TAB
 local themeLock = false
 local function selectTimeTheme(presetKey, enabledState)
 	if themeLock then
@@ -1691,25 +1732,30 @@ local function selectTimeTheme(presetKey, enabledState)
 	end
 end
 
-local _, setMorning = makeToggleRow(pages.Theme, "Sáng (Morning Shader)", false, function(on)
-	selectTimeTheme("Morning", on)
+local _, setDaytime = makeToggleRow(pages.Theme, "Daytime", false, function(on)
+	selectTimeTheme("Daytime", on)
 end)
-themeSetters.Morning = setMorning
+themeSetters.Daytime = setDaytime
 
-local _, setNoon = makeToggleRow(pages.Theme, "Trưa (Noon Shader)", false, function(on)
-	selectTimeTheme("Noon", on)
-end)
-themeSetters.Noon = setNoon
-
-local _, setSunset = makeToggleRow(pages.Theme, "Chiều (Sunset Hoàng Hôn)", false, function(on)
+local _, setSunset = makeToggleRow(pages.Theme, "Sunset", false, function(on)
 	selectTimeTheme("Sunset", on)
 end)
 themeSetters.Sunset = setSunset
 
-local _, setNight = makeToggleRow(pages.Theme, "Tối (Night Moon Shader)", false, function(on)
+local _, setNight = makeToggleRow(pages.Theme, "Night", false, function(on)
 	selectTimeTheme("Night", on)
 end)
 themeSetters.Night = setNight
+
+local _, setCloudy = makeToggleRow(pages.Theme, "Cloudy", false, function(on)
+	selectTimeTheme("Cloudy", on)
+end)
+themeSetters.Cloudy = setCloudy
+
+local _, setShore = makeToggleRow(pages.Theme, "Shore", false, function(on)
+	selectTimeTheme("Shore", on)
+end)
+themeSetters.Shore = setShore
 
 local resetThemeBtn = Instance.new("TextButton")
 resetThemeBtn.Size = UDim2.new(1, -2, 0, 36)
