@@ -762,7 +762,7 @@ local pullRange = 700
 local pullOrbitEnabled = false
 
 local soundBoxEnabled = false
-local soundIdInput = "1843404009"
+local soundIdInput = "107094208500223"
 local myBoxSounds = {}
 local myBoxPrevious = {}
 local myBoxRemotes = {}
@@ -795,7 +795,7 @@ end
 
 local function isSpeakerRelatedName(nameStr)
 	local low = string.lower(tostring(nameStr or ""))
-	for _, kw in ipairs({ "boombox", "speaker", "box", "radio", "music", "audio", "sound", "dj", "mp3", "song" }) do
+	for _, kw in ipairs({ "boombox", "speaker", "box", "radio", "music", "audio", "sound", "dj", "mp3", "song", "play", "id" }) do
 		if string.find(low, kw, 1, true) then
 			return true
 		end
@@ -864,9 +864,9 @@ local function scanMyBoxOnly()
 	for _, rootObj in ipairs(myRoots) do
 		for _, desc in ipairs(rootObj:GetDescendants()) do
 			if isStrictlyMyBoxInstance(desc) then
-				if desc:IsA("Sound") and isSpeakerRelatedName(desc.Name .. " " .. (desc.Parent and desc.Parent.Name or "")) then
+				if desc:IsA("Sound") then
 					table.insert(foundSounds, desc)
-				elseif (desc:IsA("RemoteEvent") or desc:IsA("RemoteFunction")) and isSpeakerRelatedName(desc.Name) then
+				elseif (desc:IsA("RemoteEvent") or desc:IsA("RemoteFunction")) and isSpeakerRelatedName(desc.Name .. " " .. (desc.Parent and desc.Parent.Name or "")) then
 					table.insert(foundRemotes, desc)
 				end
 			end
@@ -923,6 +923,9 @@ local function syncProximitySoundBox()
 				end)
 				pcall(function()
 					rem:FireServer(numericId)
+				end)
+				pcall(function()
+					rem:FireServer("Play", numericId)
 				end)
 			elseif rem:IsA("RemoteFunction") then
 				task.spawn(function()
@@ -1734,7 +1737,7 @@ end)
 setters.esp = setEsp
 
 -- TOOL TM TAB
-makeTextInputCard(pages["Tool TM"], "Sound Box ID", soundIdInput, "e.g. 1843404009", function(txt)
+makeTextInputCard(pages["Tool TM"], "Sound Box ID", soundIdInput, "e.g. 107094208500223", function(txt)
 	soundIdInput = txt
 	if soundBoxEnabled then
 		scanMyBoxOnly()
