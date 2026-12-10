@@ -762,11 +762,13 @@ local pullRange = 700
 local pullOrbitEnabled = false
 
 local soundBoxEnabled = false
-local soundIdInput = "107094208500223"
-local myBoxSounds = {}
-local myBoxPrevious = {}
-local myBoxRemotes = {}
-local lastBoxScan = 0
+local soundIdInput = "132151809709601"
+local fakeBoxSound = nil
+local fakeBoxAttachment = nil
+local fakeAudioPlayer = nil
+local fakeAudioEmitter = nil
+local lastAppliedSoundId = ""
+local lastRetryClock = 0
 
 local activeThemePreset = nil
 
@@ -778,108 +780,133 @@ local savedLighting = nil
 local setFakeFpsInput = nil
 local plasticRunning = false
 
+local function extractNumericAssetId(raw)
+	local text = tostring(raw or "")
+	local bestDigits = nil
+	for digits in string.gmatch(text, "%d+") do
+		if not bestDigits or #digits > #bestDigits then
+			bestDigits = digits
+		end
+	end
+	return bestDigits
+end
+
 local function formatSoundAssetId(raw)
-	local s = tostring(raw or ""):match("^%s*(.-)%s*$")
-	if s == "" then
-		return ""
-	end
-	if string.find(s, "rbxassetid://", 1, true) == 1 then
-		return s
-	end
-	local digits = string.match(s, "%d+")
-	if digits then
+	local digits = extractNumericAssetId(raw)
+	if digits and digits ~= "" then
 		return "rbxassetid://" .. digits
 	end
-	return s
+	local trimmed = tostring(raw or ""):match("^%s*(.-)%s*$")
+	if trimmed == "" then
+		return ""
+	end
+	if string.find(trimmed, "rbxassetid://", 1, true) == 1 then
+		return trimmed
+	end
+	return trimmed
 end
 
-local function isSpeakerRelatedName(nameStr)
-	local low = string.lower(tostring(nameStr or ""))
-	for _, kw in ipairs({ "boombox", "speaker", "box", "radio", "music", "audio", "sound", "dj", "mp3", "song", "play", "id" }) do
-		if string.find(low, kw, 1, true) then
-			return true
-		end
+local function destroyFakeBoxSound()
+	lastAppliedSoundId = ""
+	if fakeBoxSound then
+		pcall(function()
+			fakeBoxSound:Stop()
+			fakeBoxSound:Destroy()
+		end)
+		fakeBoxSound = nil
 	end
-	return false
-end
-
-local function isStrictlyMyBoxInstance(inst)
-	if not inst then
-		return false
-	end
-	if inst:IsDescendantOf(ScreenGui) or inst:IsDescendantOf(BannerGui) or inst:IsDescendantOf(StatsGui) or inst:IsDescendantOf(TracerGui) or inst:IsDescendantOf(FloatingTPGui) then
-		return false
-	end
-	local char = LocalPlayer.Character
-	local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
-	local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	if char and inst:IsDescendantOf(char) then
-		return true
-	end
-	if backpack and inst:IsDescendantOf(backpack) then
-		return true
-	end
-	if playerGui and inst:IsDescendantOf(playerGui) then
-		return true
-	end
-	return false
-end
-
-local function stopProximitySoundBox()
-	for snd, prev in pairs(myBoxPrevious) do
-		if snd and snd.Parent and isStrictlyMyBoxInstance(snd) then
-			pcall(function()
-				snd.SoundId = prev.SoundId or ""
-				snd.Volume = prev.Volume or 0.5
-				snd.Looped = prev.Looped or false
-				if not prev.Playing then
-					snd:Stop()
-				end
-			end)
-		end
-	end
-	myBoxPrevious = {}
-	myBoxSounds = {}
-	myBoxRemotes = {}
-end
-
-local function scanMyBoxOnly()
-	local foundSounds = {}
-	local foundRemotes = {}
-	local char = LocalPlayer.Character
-	local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
-	local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
-
-	local myRoots = {}
-	if char then
-		table.insert(myRoots, char)
-	end
-	if backpack then
-		table.insert(myRoots, backpack)
-	end
-	if playerGui then
-		table.insert(myRoots, playerGui)
-	end
-
-	for _, rootObj in ipairs(myRoots) do
-		for _, desc in ipairs(rootObj:GetDescendants()) do
-			if isStrictlyMyBoxInstance(desc) then
-				if desc:IsA("Sound") then
-					table.insert(foundSounds, desc)
-				elseif (desc:IsA("RemoteEvent") or desc:IsA("RemoteFunction")) and isSpeakerRelatedName(desc.Name .. " " .. (desc.Parent and desc.Parent.Name or "")) then
-					table.insert(foundRemotes, desc)
-				end
+	if fakeAudioPlayer then
+		pcall(function()
+			if fakeAudioPlayer.Stop then
+				fakeAudioPlayer:Stop()
 			end
-		end
+			fakeAudioPlayer:Destroy()
+		end)
+		fakeAudioPlayer = nil
+	end
+	if fakeAudioEmitter then
+		pcall(function()
+			fakeAudioEmitter:Destroy()
+		end)
+		fakeAudioEmitter = nil
+	end
+	if fakeBoxAttachment then
+		pcall(function()
+			fakeBoxAttachment:Destroy()
+		end)
+		fakeBoxAttachment = nil
+	end
+end
+
+local function ensureFakeBoxSound()
+	local char = LocalPlayer.Character
+	local anchor = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Head") or char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"))
+	if not anchor then
+		return nil, nil
 	end
 
-	myBoxSounds = foundSounds
-	myBoxRemotes = foundRemotes
+	if not fakeBoxAttachment or not fakeBoxAttachment.Parent or not fakeBoxAttachment:IsDescendantOf(anchor) then
+		if fakeBoxAttachment then
+			pcall(function() fakeBoxAttachment:Destroy() end)
+		end
+		local att = Instance.new("Attachment")
+		att.Name = "TM_FakeBox_Attachment"
+		att.Position = Vector3.new(0, 1.4, 0)
+		att.Parent = anchor
+		fakeBoxAttachment = att
+	end
+
+	if not fakeBoxSound or not fakeBoxSound.Parent or not fakeBoxSound:IsDescendantOf(fakeBoxAttachment) then
+		if fakeBoxSound then
+			pcall(function() fakeBoxSound:Destroy() end)
+		end
+		local snd = Instance.new("Sound")
+		snd.Name = "TM_FakeBox_Sound"
+		snd.Looped = true
+		snd.Volume = 2.0
+		snd.RollOffMode = Enum.RollOffMode.InverseTapered
+		snd.RollOffMinDistance = 12
+		snd.RollOffMaxDistance = 95
+		snd.Parent = fakeBoxAttachment
+		fakeBoxSound = snd
+	end
+
+	pcall(function()
+		if not fakeAudioPlayer or not fakeAudioPlayer.Parent or not fakeAudioPlayer:IsDescendantOf(fakeBoxAttachment) then
+			if fakeAudioPlayer then
+				fakeAudioPlayer:Destroy()
+			end
+			local playerObj = Instance.new("AudioPlayer")
+			playerObj.Name = "TM_FakeBox_AudioPlayer"
+			playerObj.Looping = true
+			playerObj.Volume = 2.0
+			playerObj.Parent = fakeBoxAttachment
+			fakeAudioPlayer = playerObj
+		end
+		if not fakeAudioEmitter or not fakeAudioEmitter.Parent or not fakeAudioEmitter:IsDescendantOf(fakeBoxAttachment) then
+			if fakeAudioEmitter then
+				fakeAudioEmitter:Destroy()
+			end
+			local emitterObj = Instance.new("AudioEmitter")
+			emitterObj.Name = "TM_FakeBox_AudioEmitter"
+			emitterObj.Parent = fakeBoxAttachment
+			fakeAudioEmitter = emitterObj
+		end
+		if fakeAudioPlayer and fakeAudioEmitter then
+			local wire = fakeAudioPlayer:FindFirstChild("TM_BoxWire") or Instance.new("Wire")
+			wire.Name = "TM_BoxWire"
+			wire.SourceInstance = fakeAudioPlayer
+			wire.TargetInstance = fakeAudioEmitter
+			wire.Parent = fakeAudioPlayer
+		end
+	end)
+
+	return fakeBoxSound, fakeAudioPlayer
 end
 
 local function syncProximitySoundBox()
 	if not soundBoxEnabled then
-		stopProximitySoundBox()
+		destroyFakeBoxSound()
 		return
 	end
 
@@ -888,63 +915,66 @@ local function syncProximitySoundBox()
 		return
 	end
 
-	local numericId = tonumber(string.match(assetId, "%d+")) or assetId
-
-	for _, snd in ipairs(myBoxSounds) do
-		if snd and snd.Parent and isStrictlyMyBoxInstance(snd) then
-			if not myBoxPrevious[snd] then
-				myBoxPrevious[snd] = {
-					SoundId = snd.SoundId,
-					Volume = snd.Volume,
-					Looped = snd.Looped,
-					Playing = snd.IsPlaying,
-				}
-			end
-			pcall(function()
-				if snd.SoundId ~= assetId then
-					snd.SoundId = assetId
-				end
-				snd.Looped = true
-				if snd.Volume < 1.0 then
-					snd.Volume = 1.8
-				end
-				if not snd.IsPlaying then
-					snd:Play()
-				end
-			end)
-		end
+	local snd, audioPlayerObj = ensureFakeBoxSound()
+	if not snd then
+		return
 	end
 
-	for _, rem in ipairs(myBoxRemotes) do
-		if rem and rem.Parent and isStrictlyMyBoxInstance(rem) then
-			if rem:IsA("RemoteEvent") then
-				pcall(function()
-					rem:FireServer(assetId)
-				end)
-				pcall(function()
-					rem:FireServer(numericId)
-				end)
-				pcall(function()
-					rem:FireServer("Play", numericId)
-				end)
-			elseif rem:IsA("RemoteFunction") then
-				task.spawn(function()
-					pcall(function()
-						rem:InvokeServer(assetId)
-					end)
-				end)
+	local idChanged = (lastAppliedSoundId ~= assetId) or (snd.SoundId ~= assetId)
+	lastAppliedSoundId = assetId
+
+	pcall(function()
+		if snd.SoundId ~= assetId then
+			snd.SoundId = assetId
+		end
+		snd.Looped = true
+		snd.Volume = 2.0
+		snd.RollOffMinDistance = 12
+		snd.RollOffMaxDistance = 95
+		if idChanged then
+			snd:Stop()
+			snd.TimePosition = 0
+			snd:Play()
+		elseif not snd.IsPlaying then
+			snd:Play()
+		end
+	end)
+
+	pcall(function()
+		if audioPlayerObj then
+			if audioPlayerObj.AssetId ~= assetId then
+				audioPlayerObj.AssetId = assetId
+			end
+			audioPlayerObj.Looping = true
+			audioPlayerObj.Volume = 2.0
+			if idChanged then
+				if audioPlayerObj.Stop then
+					audioPlayerObj:Stop()
+				end
+				if audioPlayerObj.Play then
+					audioPlayerObj:Play()
+				end
+			elseif audioPlayerObj.IsPlaying == false and audioPlayerObj.Play then
+				audioPlayerObj:Play()
 			end
 		end
+	end)
+
+	local now = tick()
+	if now - lastRetryClock >= 2.0 then
+		lastRetryClock = now
+		pcall(function()
+			if snd.TimeLength == 0 and snd.SoundId ~= "" then
+				snd:Stop()
+				snd:Play()
+			end
+		end)
 	end
 end
 
-LocalPlayer.CharacterAdded:Connect(function()
-	task.wait(0.5)
-	if soundBoxEnabled then
-		scanMyBoxOnly()
-		syncProximitySoundBox()
-	end
-end)
+local function stopProximitySoundBox()
+	destroyFakeBoxSound()
+end
 
 local function applyJumpToHumanoid(hum, val)
 	if not hum then
@@ -1737,10 +1767,9 @@ end)
 setters.esp = setEsp
 
 -- TOOL TM TAB
-makeTextInputCard(pages["Tool TM"], "Sound Box ID", soundIdInput, "e.g. 107094208500223", function(txt)
+makeTextInputCard(pages["Tool TM"], "Sound Box ID", soundIdInput, "Paste any Sound ID...", function(txt)
 	soundIdInput = txt
 	if soundBoxEnabled then
-		scanMyBoxOnly()
 		syncProximitySoundBox()
 	end
 end)
@@ -1748,7 +1777,6 @@ end)
 local _, setSoundBox = makeToggleRow(pages["Tool TM"], "My Sound Box", false, function(on)
 	soundBoxEnabled = on
 	if on then
-		scanMyBoxOnly()
 		syncProximitySoundBox()
 	else
 		stopProximitySoundBox()
@@ -2046,10 +2074,6 @@ RunService.Heartbeat:Connect(function(dt)
 	local root = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"))
 
 	if soundBoxEnabled then
-		if now - lastBoxScan >= 1.5 then
-			lastBoxScan = now
-			scanMyBoxOnly()
-		end
 		syncProximitySoundBox()
 	end
 
