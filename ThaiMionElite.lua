@@ -13,14 +13,14 @@ local THEME = {
 	GlassMain = Color3.fromRGB(246, 250, 255),
 	GlassMainAlpha = 0.28,
 	GlassCard = Color3.fromRGB(255, 255, 255),
-	GlassCardAlpha = 0.34,
+	GlassCardAlpha = 0.36,
 	AccentCyan = Color3.fromRGB(0, 150, 225),
 	AccentBlue = Color3.fromRGB(24, 118, 232),
 	AccentGreen = Color3.fromRGB(16, 175, 112),
 	AccentRed = Color3.fromRGB(224, 62, 78),
 	StrokeSoft = Color3.fromRGB(255, 255, 255),
-	StrokeAccent = Color3.fromRGB(24, 118, 232),
-	StrokeAlpha = 0.18,
+	StrokeActive = Color3.fromRGB(24, 118, 232),
+	StrokeAlpha = 0.16,
 	TextDark = Color3.fromRGB(16, 26, 44),
 	TextSub = Color3.fromRGB(54, 74, 104),
 	TextWhite = Color3.fromRGB(255, 255, 255),
@@ -57,6 +57,10 @@ for _, name in ipairs({
 end
 
 local function addCorner(inst, radius)
+	local old = inst:FindFirstChildOfClass("UICorner")
+	if old then
+		old:Destroy()
+	end
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, radius or 10)
 	c.Parent = inst
@@ -64,9 +68,13 @@ local function addCorner(inst, radius)
 end
 
 local function addStroke(inst, color, thickness, transparency)
+	local old = inst:FindFirstChildOfClass("UIStroke")
+	if old then
+		old:Destroy()
+	end
 	local s = Instance.new("UIStroke")
 	s.Color = color or THEME.StrokeSoft
-	s.Thickness = thickness or 1.3
+	s.Thickness = thickness or 1.25
 	s.Transparency = transparency or THEME.StrokeAlpha
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = inst
@@ -196,8 +204,8 @@ TopStatsBar.BorderSizePixel = 0
 TopStatsBar.Active = true
 TopStatsBar.Visible = false
 TopStatsBar.Parent = StatsGui
-addCorner(TopStatsBar, 9)
-addStroke(TopStatsBar, THEME.StrokeSoft, 1.35, 0.16)
+addCorner(TopStatsBar, 10)
+addStroke(TopStatsBar, THEME.StrokeSoft, 1.3, 0.16)
 attachFreeDrag(TopStatsBar, TopStatsBar)
 
 local StatsLabel = Instance.new("TextLabel")
@@ -220,8 +228,8 @@ local function showSuccessBanner(titleText, subText)
 	banner.BackgroundTransparency = 0.22
 	banner.BorderSizePixel = 0
 	banner.Parent = BannerGui
-	addCorner(banner, 13)
-	addStroke(banner, THEME.StrokeSoft, 1.4, 0.14)
+	addCorner(banner, 14)
+	addStroke(banner, THEME.StrokeSoft, 1.35, 0.14)
 
 	local accentBar = Instance.new("Frame")
 	accentBar.Size = UDim2.new(0, 5, 0.68, 0)
@@ -284,7 +292,7 @@ MainFrame.Active = true
 MainFrame.Visible = false
 MainFrame.Parent = ScreenGui
 addCorner(MainFrame, 16)
-addStroke(MainFrame, THEME.StrokeSoft, 1.5, THEME.StrokeAlpha)
+addStroke(MainFrame, THEME.StrokeSoft, 1.4, THEME.StrokeAlpha)
 
 local TopBar = Instance.new("Frame")
 TopBar.Name = "TopBar"
@@ -308,30 +316,34 @@ TitleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 TitleLabel.Parent = TopBar
 
 local MinBtn = Instance.new("TextButton")
-MinBtn.Size = UDim2.new(0, 30, 0, 25)
-MinBtn.Position = UDim2.new(1, -70, 0, 8.5)
+MinBtn.Size = UDim2.new(0, 30, 0, 26)
+MinBtn.Position = UDim2.new(1, -70, 0, 8)
 MinBtn.BackgroundColor3 = THEME.GlassCard
 MinBtn.BackgroundTransparency = 0.25
+MinBtn.BorderSizePixel = 0
+MinBtn.AutoButtonColor = false
 MinBtn.Text = "-"
 MinBtn.TextColor3 = THEME.TextDark
 MinBtn.TextSize = 15
 MinBtn.Font = Enum.Font.GothamBold
 MinBtn.Parent = MainFrame
-addCorner(MinBtn, 8)
+addCorner(MinBtn, 9)
 addStroke(MinBtn, THEME.StrokeSoft, 1.2, 0.2)
 
 local CloseBtn = Instance.new("TextButton")
-CloseBtn.Size = UDim2.new(0, 30, 0, 25)
-CloseBtn.Position = UDim2.new(1, -36, 0, 8.5)
+CloseBtn.Size = UDim2.new(0, 30, 0, 26)
+CloseBtn.Position = UDim2.new(1, -36, 0, 8)
 CloseBtn.BackgroundColor3 = THEME.AccentRed
 CloseBtn.BackgroundTransparency = 0.14
+CloseBtn.BorderSizePixel = 0
+CloseBtn.AutoButtonColor = false
 CloseBtn.Text = "X"
 CloseBtn.TextColor3 = THEME.TextWhite
 CloseBtn.TextSize = 13
 CloseBtn.Font = Enum.Font.GothamBold
 CloseBtn.Parent = MainFrame
-addCorner(CloseBtn, 8)
-addStroke(CloseBtn, THEME.StrokeSoft, 1, 0.3)
+addCorner(CloseBtn, 9)
+addStroke(CloseBtn, THEME.StrokeSoft, 1.1, 0.25)
 
 local TabBar = Instance.new("Frame")
 TabBar.Size = UDim2.new(1, -28, 0, 36)
@@ -359,6 +371,7 @@ local function createPage(name)
 	page.Name = name .. "Page"
 	page.Size = UDim2.new(1, 0, 1, 0)
 	page.BackgroundTransparency = 1
+	page.BorderSizePixel = 0
 	page.ScrollBarThickness = 4
 	page.ScrollBarImageColor3 = THEME.AccentBlue
 	page.CanvasSize = UDim2.new(0, 0, 0, 0)
@@ -383,13 +396,15 @@ local function createTabButton(name, order)
 	btn.Size = UDim2.new(0.236, 0, 1, 0)
 	btn.BackgroundColor3 = THEME.GlassCard
 	btn.BackgroundTransparency = THEME.GlassCardAlpha
+	btn.BorderSizePixel = 0
+	btn.AutoButtonColor = false
 	btn.Text = name
 	btn.TextColor3 = THEME.TextDark
 	btn.TextSize = 11.5
 	btn.Font = Enum.Font.GothamBold
 	btn.Parent = TabBar
-	addCorner(btn, 10)
-	local st = addStroke(btn, THEME.StrokeSoft, 1.2, 0.22)
+	addCorner(btn, 11)
+	local st = addStroke(btn, THEME.StrokeSoft, 1.2, 0.2)
 	tabButtons[name] = { button = btn, stroke = st }
 	return btn
 end
@@ -401,11 +416,11 @@ local function selectTab(name)
 	for k, item in pairs(tabButtons) do
 		local active = (k == name)
 		item.button.BackgroundColor3 = active and THEME.AccentBlue or THEME.GlassCard
-		item.button.BackgroundTransparency = active and 0.16 or THEME.GlassCardAlpha
+		item.button.BackgroundTransparency = active and 0.14 or THEME.GlassCardAlpha
 		item.button.TextColor3 = active and THEME.TextWhite or THEME.TextDark
 		if item.stroke then
 			item.stroke.Color = THEME.StrokeSoft
-			item.stroke.Transparency = active and 0.12 or 0.25
+			item.stroke.Transparency = active and 0.14 or 0.24
 		end
 	end
 end
@@ -421,22 +436,24 @@ end
 local function makeToggleRow(parent, labelPrefix, initialState, onToggle)
 	local state = initialState and true or false
 	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(1, 0, 0, 36)
+	btn.Size = UDim2.new(1, 0, 0, 38)
 	btn.BackgroundColor3 = state and THEME.AccentBlue or THEME.GlassCard
-	btn.BackgroundTransparency = state and 0.16 or THEME.GlassCardAlpha
+	btn.BackgroundTransparency = state and 0.14 or THEME.GlassCardAlpha
+	btn.BorderSizePixel = 0
+	btn.AutoButtonColor = false
 	btn.TextColor3 = state and THEME.TextWhite or THEME.TextDark
 	btn.TextSize = 12.5
 	btn.Font = Enum.Font.GothamBold
 	btn.Parent = parent
-	addCorner(btn, 10)
-	local st = addStroke(btn, THEME.StrokeSoft, 1.25, state and 0.12 or 0.24)
+	addCorner(btn, 12)
+	local st = addStroke(btn, THEME.StrokeSoft, 1.25, state and 0.14 or 0.22)
 
 	local function refresh()
 		btn.Text = labelPrefix .. "   •   " .. (state and "ON" or "OFF")
 		btn.BackgroundColor3 = state and THEME.AccentBlue or THEME.GlassCard
-		btn.BackgroundTransparency = state and 0.16 or THEME.GlassCardAlpha
+		btn.BackgroundTransparency = state and 0.14 or THEME.GlassCardAlpha
 		btn.TextColor3 = state and THEME.TextWhite or THEME.TextDark
-		st.Transparency = state and 0.12 or 0.24
+		st.Transparency = state and 0.14 or 0.22
 	end
 	refresh()
 
@@ -474,9 +491,10 @@ local function makeSliderCard(parent, titlePrefix, minVal, maxVal, defaultVal, u
 	card.Size = UDim2.new(1, 0, 0, 52)
 	card.BackgroundColor3 = THEME.GlassCard
 	card.BackgroundTransparency = THEME.GlassCardAlpha
+	card.BorderSizePixel = 0
 	card.Active = true
 	card.Parent = parent
-	addCorner(card, 10)
+	addCorner(card, 12)
 	addStroke(card, THEME.StrokeSoft, 1.2, 0.22)
 
 	local titleLbl = Instance.new("TextLabel")
@@ -494,6 +512,7 @@ local function makeSliderCard(parent, titlePrefix, minVal, maxVal, defaultVal, u
 	hitBox.Size = UDim2.new(1, -18, 0, 28)
 	hitBox.Position = UDim2.new(0, 10, 0, 21)
 	hitBox.BackgroundTransparency = 1
+	hitBox.BorderSizePixel = 0
 	hitBox.Text = ""
 	hitBox.AutoButtonColor = false
 	hitBox.Active = true
@@ -504,6 +523,7 @@ local function makeSliderCard(parent, titlePrefix, minVal, maxVal, defaultVal, u
 	track.Position = UDim2.new(0, 0, 0.5, -4)
 	track.BackgroundColor3 = Color3.fromRGB(214, 226, 244)
 	track.BackgroundTransparency = 0.25
+	track.BorderSizePixel = 0
 	track.Parent = hitBox
 	addCorner(track, 4)
 
@@ -511,6 +531,7 @@ local function makeSliderCard(parent, titlePrefix, minVal, maxVal, defaultVal, u
 	local fill = Instance.new("Frame")
 	fill.Size = UDim2.new(ratio, 0, 1, 0)
 	fill.BackgroundColor3 = THEME.AccentCyan
+	fill.BorderSizePixel = 0
 	fill.Parent = track
 	addCorner(fill, 4)
 
@@ -519,6 +540,7 @@ local function makeSliderCard(parent, titlePrefix, minVal, maxVal, defaultVal, u
 	knob.AnchorPoint = Vector2.new(0.5, 0.5)
 	knob.Position = UDim2.new(ratio, 0, 0.5, 0)
 	knob.BackgroundColor3 = THEME.TextWhite
+	knob.BorderSizePixel = 0
 	knob.Parent = track
 	addCorner(knob, 9)
 	addStroke(knob, THEME.AccentBlue, 2, 0.1)
@@ -588,11 +610,77 @@ local function makeSliderCard(parent, titlePrefix, minVal, maxVal, defaultVal, u
 		end)
 	end)
 end
+
+local function makeNumberInputCard(parent, titlePrefix, minVal, maxVal, defaultVal, suffixText, onChanged)
+	local currentVal = math.clamp(defaultVal, minVal, maxVal)
+	local card = Instance.new("Frame")
+	card.Size = UDim2.new(1, 0, 0, 42)
+	card.BackgroundColor3 = THEME.GlassCard
+	card.BackgroundTransparency = THEME.GlassCardAlpha
+	card.BorderSizePixel = 0
+	card.Active = true
+	card.Parent = parent
+	addCorner(card, 12)
+	addStroke(card, THEME.StrokeSoft, 1.2, 0.22)
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(0.56, -10, 1, 0)
+	lbl.Position = UDim2.new(0, 10, 0, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = titlePrefix .. " (" .. tostring(minVal) .. "-" .. tostring(maxVal) .. ")"
+	lbl.TextColor3 = THEME.TextDark
+	lbl.TextSize = 11.5
+	lbl.Font = Enum.Font.GothamBold
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.TextTruncate = Enum.TextTruncate.AtEnd
+	lbl.Parent = card
+
+	local box = Instance.new("TextBox")
+	box.Size = UDim2.new(0.41, -6, 0, 28)
+	box.Position = UDim2.new(0.58, 0, 0.5, -14)
+	box.BackgroundColor3 = THEME.GlassMain
+	box.BackgroundTransparency = 0.15
+	box.BorderSizePixel = 0
+	box.ClearTextOnFocus = false
+	box.Text = tostring(currentVal) .. (suffixText or "")
+	box.TextColor3 = THEME.TextDark
+	box.TextSize = 12
+	box.Font = Enum.Font.GothamBold
+	box.Parent = card
+	addCorner(box, 9)
+	addStroke(box, THEME.AccentBlue, 1.2, 0.25)
+
+	local function commitValue()
+		local rawDigits = string.match(box.Text or "", "%d+")
+		local num = tonumber(rawDigits) or currentVal
+		num = math.clamp(math.floor(num + 0.5), minVal, maxVal)
+		currentVal = num
+		box.Text = tostring(currentVal) .. (suffixText or "")
+		if onChanged then
+			onChanged(currentVal)
+		end
+	end
+
+	box.FocusLost:Connect(commitValue)
+	return box, function(val)
+		currentVal = math.clamp(math.floor(tonumber(val) or defaultVal), minVal, maxVal)
+		box.Text = tostring(currentVal) .. (suffixText or "")
+		if onChanged then
+			onChanged(currentVal)
+		end
+	end
+end
 local speedEnabled = false
 local speedValue = 80
 local jumpEnabled = false
 local jumpValue = 120
 local infJumpEnabled = false
+
+local fixLagEnabled = false
+local brightMapEnabled = false
+local increaseFpsEnabled = false
+local fakeFpsEnabled = false
+local fakeFpsValue = 1000
 
 local noclipEnabled = false
 local antiFallEnabled = false
@@ -600,8 +688,6 @@ local aimHeadEnabled = false
 local aimFov = 140
 local wallbangEnabled = false
 local espEnabled = false
-local brightMapEnabled = false
-local fixLagEnabled = false
 
 local selectedTarget = nil
 local tpButtonActive = false
@@ -616,6 +702,7 @@ local setters = {}
 local espObjects = {}
 local flingSpinAngle = 0
 local savedLighting = nil
+local setFakeFpsInput = nil
 
 local function applyJumpToHumanoid(hum, val)
 	if not hum then
@@ -693,9 +780,7 @@ local function applyPlasticFixLag(on)
 		return
 	end
 	pcall(function()
-		Lighting.GlobalShadows = false
-		Lighting.EnvironmentSpecularScale = 0
-		Lighting.EnvironmentDiffuseScale = 0
+		Workspace.InterpolationThrottling = Enum.InterpolationThrottlingMode.Enabled
 		if settings and settings().Rendering then
 			settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
 		end
@@ -707,12 +792,11 @@ local function applyPlasticFixLag(on)
 			terrain.WaterWaveSpeed = 0
 			terrain.WaterReflectance = 0
 			terrain.WaterTransparency = 0.9
-			terrain.MaterialColors = terrain.MaterialColors
 		end
 	end)
 	local count = 0
 	for _, obj in ipairs(Workspace:GetDescendants()) do
-		if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") or obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
+		if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") then
 			pcall(function()
 				obj.Enabled = false
 			end)
@@ -737,8 +821,76 @@ local function applyPlasticFixLag(on)
 			end)
 			count += 1
 		end
-		if count >= 1200 then
+		if count >= 1400 then
 			break
+		end
+	end
+end
+
+local function applyIncreaseFps(on)
+	if not on then
+		return
+	end
+	pcall(function()
+		if setfpscap then
+			setfpscap(240)
+		end
+	end)
+	pcall(function()
+		if settings and settings().Rendering then
+			settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+			settings().Rendering.MeshPartDetailLevel = Enum.MeshPartDetailLevel.DistanceBased
+		end
+	end)
+	pcall(function()
+		Lighting.GlobalShadows = false
+		Lighting.EnvironmentSpecularScale = 0
+		Lighting.EnvironmentDiffuseScale = 0
+		for _, eff in ipairs(Lighting:GetChildren()) do
+			if eff:IsA("PostEffect") then
+				eff.Enabled = false
+			end
+		end
+	end)
+end
+
+local function isFpsTextObject(inst)
+	if not (inst:IsA("TextLabel") or inst:IsA("TextBox")) then
+		return false
+	end
+	if inst.Name == "StatsLabel" then
+		return false
+	end
+	local guiAncestor = inst:FindFirstAncestorWhichIsA("BillboardGui") or inst:FindFirstAncestorWhichIsA("SurfaceGui")
+	local char = LocalPlayer.Character
+	local onMyCharacter = guiAncestor and char and guiAncestor:IsDescendantOf(char)
+	local lowerName = string.lower(inst.Name)
+	local lowerText = string.lower(inst.Text or "")
+	local looksLikeFps = string.find(lowerName, "fps", 1, true) ~= nil or string.find(lowerText, "fps", 1, true) ~= nil
+	return (onMyCharacter or looksLikeFps) and looksLikeFps
+end
+
+local function formatFpsText(oldText, val)
+	local numStr = tostring(val)
+	if string.find(oldText, "%d+") then
+		return string.gsub(oldText, "%d+", numStr, 1)
+	end
+	return "FPS: " .. numStr
+end
+
+local function applyFakeFpsToSupportedHeadUi()
+	if not fakeFpsEnabled then
+		return
+	end
+	local char = LocalPlayer.Character
+	if not char then
+		return
+	end
+	for _, desc in ipairs(char:GetDescendants()) do
+		if isFpsTextObject(desc) then
+			pcall(function()
+				desc.Text = formatFpsText(desc.Text, fakeFpsValue)
+			end)
 		end
 	end
 end
@@ -826,6 +978,7 @@ QuickTPBtn.Size = UDim2.new(0, 134, 0, 42)
 QuickTPBtn.Position = UDim2.new(0, 260, 0, 250)
 QuickTPBtn.BackgroundColor3 = THEME.GlassMain
 QuickTPBtn.BackgroundTransparency = 0.22
+QuickTPBtn.BorderSizePixel = 0
 QuickTPBtn.Text = "TP TM"
 QuickTPBtn.TextColor3 = THEME.TextDark
 QuickTPBtn.TextSize = 13.5
@@ -835,8 +988,8 @@ QuickTPBtn.Active = true
 QuickTPBtn.ZIndex = 25
 QuickTPBtn.Visible = false
 QuickTPBtn.Parent = FloatingTPGui
-addCorner(QuickTPBtn, 11)
-addStroke(QuickTPBtn, THEME.AccentCyan, 1.6, 0.15)
+addCorner(QuickTPBtn, 12)
+addStroke(QuickTPBtn, THEME.AccentCyan, 1.5, 0.15)
 attachFreeDrag(QuickTPBtn, QuickTPBtn, teleportAlongScreenCenter)
 
 local function getTargetHeadOrRoot(plr)
@@ -852,7 +1005,7 @@ local function getTargetHeadOrRoot(plr)
 	return head, root
 end
 
--- TAB MAIN: Speed, High Jump + Slider, Infinite Jump
+-- TAB MAIN
 local _, setSpeed = makeToggleRow(pages.Main, "Speed", false, function(on)
 	speedEnabled = on
 	local char = LocalPlayer.Character
@@ -916,6 +1069,41 @@ UserInputService.JumpRequest:Connect(function()
 	end
 end)
 
+local _, setFixLag = makeToggleRow(pages.Main, "Fix Lag (Plastic)", false, function(on)
+	fixLagEnabled = on
+	if on then
+		applyPlasticFixLag(true)
+	end
+end)
+setters.fixLag = setFixLag
+
+local _, setBrightMap = makeToggleRow(pages.Main, "Bright Map", false, function(on)
+	brightMapEnabled = on
+	applyBrightMap(on)
+end)
+setters.brightMap = setBrightMap
+
+local _, setIncreaseFps = makeToggleRow(pages.Main, "Increase FPS", false, function(on)
+	increaseFpsEnabled = on
+	if on then
+		applyIncreaseFps(true)
+	end
+end)
+setters.increaseFps = setIncreaseFps
+
+_, setFakeFpsInput = makeNumberInputCard(pages.Main, "Fake FPS", 1, 10000, fakeFpsValue, " FPS", function(v)
+	fakeFpsValue = v
+	applyFakeFpsToSupportedHeadUi()
+end)
+
+local _, setFakeFps = makeToggleRow(pages.Main, "Fake FPS (Head Map)", false, function(on)
+	fakeFpsEnabled = on
+	if on then
+		applyFakeFpsToSupportedHeadUi()
+	end
+end)
+setters.fakeFps = setFakeFps
+
 -- TAB TELEPORT
 local _, setTpBtn = makeToggleRow(pages.Teleport, "Activate TP Button", false, function(on)
 	tpButtonActive = on
@@ -930,12 +1118,13 @@ local playerListFrame = Instance.new("ScrollingFrame")
 playerListFrame.Size = UDim2.new(1, 0, 0, 120)
 playerListFrame.BackgroundColor3 = THEME.GlassCard
 playerListFrame.BackgroundTransparency = THEME.GlassCardAlpha
+playerListFrame.BorderSizePixel = 0
 playerListFrame.ScrollBarThickness = 4
 playerListFrame.ScrollBarImageColor3 = THEME.AccentBlue
 playerListFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
 playerListFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
 playerListFrame.Parent = pages.Teleport
-addCorner(playerListFrame, 10)
+addCorner(playerListFrame, 12)
 addStroke(playerListFrame, THEME.StrokeSoft, 1.2, 0.22)
 
 local playerListLayout = Instance.new("UIListLayout")
@@ -970,6 +1159,8 @@ local function rebuildPlayerList()
 			row.Size = UDim2.new(1, -6, 0, 28)
 			row.BackgroundColor3 = THEME.GlassMain
 			row.BackgroundTransparency = 0.3
+			row.BorderSizePixel = 0
+			row.AutoButtonColor = false
 			row.Text = "• " .. plr.Name
 			row.TextColor3 = THEME.TextDark
 			row.TextSize = 11.5
@@ -977,7 +1168,7 @@ local function rebuildPlayerList()
 			row.TextXAlignment = Enum.TextXAlignment.Left
 			row.Active = true
 			row.Parent = playerListFrame
-			addCorner(row, 8)
+			addCorner(row, 9)
 			addStroke(row, THEME.StrokeSoft, 1, 0.25)
 
 			row.MouseButton1Click:Connect(function()
@@ -1010,7 +1201,7 @@ local _, setFlingTarget = makeToggleRow(pages.Teleport, "Fling Target", false, f
 end)
 setters.flingTarget = setFlingTarget
 
--- TAB AIM: Aim Head (FOV) + Slider, Wallbang, Noclip
+-- TAB AIM
 local _, setAimHead = makeToggleRow(pages.Aim, "Aim Head (FOV)", false, function(on)
 	aimHeadEnabled = on
 	fovRingFrame.Visible = on
@@ -1032,21 +1223,7 @@ local _, setNoclip = makeToggleRow(pages.Aim, "Noclip", false, function(on)
 end)
 setters.noclip = setNoclip
 
--- TAB LAG TOOL TM: Plastic Fix Lag, Bright Map, ESP, Anti-Fall, Spam, Pull Orbit
-local _, setFixLag = makeToggleRow(pages["Lag Tool TM"], "Fix Lag (Plastic Boost)", false, function(on)
-	fixLagEnabled = on
-	if on then
-		applyPlasticFixLag(true)
-	end
-end)
-setters.fixLag = setFixLag
-
-local _, setBrightMap = makeToggleRow(pages["Lag Tool TM"], "Bright Map", false, function(on)
-	brightMapEnabled = on
-	applyBrightMap(on)
-end)
-setters.brightMap = setBrightMap
-
+-- TAB LAG TOOL TM
 local _, setEsp = makeToggleRow(pages["Lag Tool TM"], "ESP Rainbow & Name", false, function(on)
 	espEnabled = on
 	if not on then
@@ -1075,15 +1252,17 @@ end)
 setters.orbit = setOrbit
 
 local resetBtn = Instance.new("TextButton")
-resetBtn.Size = UDim2.new(1, 0, 0, 36)
+resetBtn.Size = UDim2.new(1, 0, 0, 38)
 resetBtn.BackgroundColor3 = THEME.GlassCard
 resetBtn.BackgroundTransparency = THEME.GlassCardAlpha
+resetBtn.BorderSizePixel = 0
+resetBtn.AutoButtonColor = false
 resetBtn.Text = "Restore / Reset All"
 resetBtn.TextColor3 = THEME.AccentRed
 resetBtn.TextSize = 12.5
 resetBtn.Font = Enum.Font.GothamBold
 resetBtn.Parent = pages["Lag Tool TM"]
-addCorner(resetBtn, 10)
+addCorner(resetBtn, 12)
 addStroke(resetBtn, THEME.StrokeSoft, 1.2, 0.22)
 
 resetBtn.Activated:Connect(function()
@@ -1138,6 +1317,7 @@ local cachedProps = {}
 local lastPropScan = 0
 local lastRemoteScan = 0
 local lastPlasticScan = 0
+local lastFakeFpsBroadcast = 0
 local cachedRemotes = {}
 local spamPulseTimer = 0
 local orbitAngle = 0
@@ -1192,6 +1372,16 @@ local function refreshSpamRemotes()
 	cachedRemotes = list
 end
 
+local function broadcastFakeFpsRemotes(val)
+	for _, desc in ipairs(game:GetDescendants()) do
+		if desc:IsA("RemoteEvent") and string.find(string.lower(desc.Name), "fps", 1, true) then
+			pcall(function()
+				desc:FireServer(val)
+			end)
+		end
+	end
+end
+
 local function getPingMs()
 	local pingVal = 0
 	pcall(function()
@@ -1236,6 +1426,14 @@ RunService.Heartbeat:Connect(function(dt)
 
 	if hum and jumpEnabled then
 		applyJumpToHumanoid(hum, jumpValue)
+	end
+
+	if fakeFpsEnabled then
+		applyFakeFpsToSupportedHeadUi()
+		if now - lastFakeFpsBroadcast >= 0.75 then
+			lastFakeFpsBroadcast = now
+			broadcastFakeFpsRemotes(fakeFpsValue)
+		end
 	end
 
 	if fixLagEnabled and now - lastPlasticScan >= 2.5 then
