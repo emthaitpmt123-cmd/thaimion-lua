@@ -269,13 +269,13 @@ local function showSuccessBanner(titleText, subText)
 	banner:Destroy()
 end
 
-local FULL_SIZE = UDim2.new(0, 500, 0, 355)
-local MINI_SIZE = UDim2.new(0, 250, 0, 42)
+local FULL_SIZE = UDim2.new(0, 510, 0, 355)
+local MINI_SIZE = UDim2.new(0, 255, 0, 42)
 
 local MainFrame = Instance.new("Frame")
 MainFrame.Name = "MainFrame"
 MainFrame.Size = FULL_SIZE
-MainFrame.Position = UDim2.new(0, 125, 0, 46)
+MainFrame.Position = UDim2.new(0, 120, 0, 46)
 MainFrame.BackgroundColor3 = THEME.GlassMain
 MainFrame.BackgroundTransparency = THEME.GlassMainAlpha
 MainFrame.BorderSizePixel = 0
@@ -342,7 +342,7 @@ TabBar.Parent = MainFrame
 local TabLayout = Instance.new("UIListLayout")
 TabLayout.FillDirection = Enum.FillDirection.Horizontal
 TabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-TabLayout.Padding = UDim.new(0, 10)
+TabLayout.Padding = UDim.new(0, 7)
 TabLayout.Parent = TabBar
 
 local ContentArea = Instance.new("Frame")
@@ -380,12 +380,12 @@ local function createTabButton(name, order)
 	local btn = Instance.new("TextButton")
 	btn.Name = name .. "Tab"
 	btn.LayoutOrder = order
-	btn.Size = UDim2.new(0.315, 0, 1, 0)
+	btn.Size = UDim2.new(0.236, 0, 1, 0)
 	btn.BackgroundColor3 = THEME.GlassCard
 	btn.BackgroundTransparency = THEME.GlassCardAlpha
 	btn.Text = name
 	btn.TextColor3 = THEME.TextDark
-	btn.TextSize = 12.5
+	btn.TextSize = 11.5
 	btn.Font = Enum.Font.GothamBold
 	btn.Parent = TabBar
 	addCorner(btn, 10)
@@ -410,7 +410,7 @@ local function selectTab(name)
 	end
 end
 
-for idx, tabName in ipairs({ "Main", "Teleport", "Lag Tool TM" }) do
+for idx, tabName in ipairs({ "Main", "Teleport", "Aim", "Lag Tool TM" }) do
 	createPage(tabName)
 	local b = createTabButton(tabName, idx)
 	b.Activated:Connect(function()
@@ -590,6 +590,10 @@ local function makeSliderCard(parent, titlePrefix, minVal, maxVal, defaultVal, u
 end
 local speedEnabled = false
 local speedValue = 80
+local jumpEnabled = false
+local jumpValue = 120
+local infJumpEnabled = false
+
 local noclipEnabled = false
 local antiFallEnabled = false
 local aimHeadEnabled = false
@@ -612,6 +616,21 @@ local setters = {}
 local espObjects = {}
 local flingSpinAngle = 0
 local savedLighting = nil
+
+local function applyJumpToHumanoid(hum, val)
+	if not hum then
+		return
+	end
+	pcall(function()
+		hum.UseJumpPower = true
+		hum.JumpPower = val
+	end)
+	pcall(function()
+		if not hum.UseJumpPower then
+			hum.JumpHeight = math.clamp(val * 0.25, 7.2, 250)
+		end
+	end)
+end
 
 local function captureLightingOnce()
 	if savedLighting then
@@ -669,7 +688,7 @@ local function applyBrightMap(on)
 	end
 end
 
-local function applyFixLag(on)
+local function applyPlasticFixLag(on)
 	if not on then
 		return
 	end
@@ -687,30 +706,38 @@ local function applyFixLag(on)
 			terrain.WaterWaveSize = 0
 			terrain.WaterWaveSpeed = 0
 			terrain.WaterReflectance = 0
-			terrain.WaterTransparency = 0.85
+			terrain.WaterTransparency = 0.9
+			terrain.MaterialColors = terrain.MaterialColors
 		end
 	end)
-	local cleaned = 0
+	local count = 0
 	for _, obj in ipairs(Workspace:GetDescendants()) do
-		if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") then
+		if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") or obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
 			pcall(function()
 				obj.Enabled = false
 			end)
-			cleaned += 1
+			count += 1
 		elseif obj:IsA("Decal") or obj:IsA("Texture") then
 			pcall(function()
 				obj.Transparency = 1
 			end)
-			cleaned += 1
+			count += 1
 		elseif obj:IsA("BasePart") then
 			pcall(function()
+				obj.Material = Enum.Material.Plastic
 				obj.CastShadow = false
-				if obj.Material == Enum.Material.Glass or obj.Material == Enum.Material.SmoothPlastic then
-					obj.Material = Enum.Material.Plastic
+				if obj:IsA("MeshPart") then
+					obj.TextureID = ""
 				end
 			end)
+			count += 1
+		elseif obj:IsA("SpecialMesh") then
+			pcall(function()
+				obj.TextureId = ""
+			end)
+			count += 1
 		end
-		if cleaned >= 600 then
+		if count >= 1200 then
 			break
 		end
 	end
@@ -825,6 +852,7 @@ local function getTargetHeadOrRoot(plr)
 	return head, root
 end
 
+-- TAB MAIN: Speed, High Jump + Slider, Infinite Jump
 local _, setSpeed = makeToggleRow(pages.Main, "Speed", false, function(on)
 	speedEnabled = on
 	local char = LocalPlayer.Character
@@ -846,54 +874,49 @@ makeSliderCard(pages.Main, "WalkSpeed Value", 16, 1000, speedValue, "", function
 	end
 end)
 
-local _, setNoclip = makeToggleRow(pages.Main, "Noclip", false, function(on)
-	noclipEnabled = on
-end)
-setters.noclip = setNoclip
-
-local _, setAntiFall = makeToggleRow(pages.Main, "Anti-Fall", false, function(on)
-	antiFallEnabled = on
-end)
-setters.antiFall = setAntiFall
-
-local _, setAimHead = makeToggleRow(pages.Main, "Aim Head (FOV)", false, function(on)
-	aimHeadEnabled = on
-	fovRingFrame.Visible = on
-end)
-setters.aimHead = setAimHead
-
-makeSliderCard(pages.Main, "Aim FOV Radius", 40, 350, aimFov, " px", function(v)
-	aimFov = v
-	fovRingFrame.Size = UDim2.new(0, aimFov * 2, 0, aimFov * 2)
-end)
-
-local _, setWallbang = makeToggleRow(pages.Main, "Wallbang", false, function(on)
-	wallbangEnabled = on
-end)
-setters.wallbang = setWallbang
-
-local _, setEsp = makeToggleRow(pages.Main, "ESP Rainbow & Name", false, function(on)
-	espEnabled = on
-	if not on then
-		clearAllEsp()
+local _, setJump = makeToggleRow(pages.Main, "High Jump", false, function(on)
+	jumpEnabled = on
+	local char = LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		applyJumpToHumanoid(hum, on and jumpValue or 50)
 	end
 end)
-setters.esp = setEsp
+setters.jump = setJump
 
-local _, setBrightMap = makeToggleRow(pages.Main, "Bright Map", false, function(on)
-	brightMapEnabled = on
-	applyBrightMap(on)
-end)
-setters.brightMap = setBrightMap
-
-local _, setFixLag = makeToggleRow(pages.Main, "Fix Lag (FPS Boost)", false, function(on)
-	fixLagEnabled = on
-	if on then
-		applyFixLag(true)
+makeSliderCard(pages.Main, "JumpPower Value", 50, 450, jumpValue, "", function(v)
+	jumpValue = v
+	if jumpEnabled then
+		local char = LocalPlayer.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			applyJumpToHumanoid(hum, jumpValue)
+		end
 	end
 end)
-setters.fixLag = setFixLag
 
+local _, setInfJump = makeToggleRow(pages.Main, "Infinite Jump", false, function(on)
+	infJumpEnabled = on
+end)
+setters.infJump = setInfJump
+
+UserInputService.JumpRequest:Connect(function()
+	if not infJumpEnabled then
+		return
+	end
+	local char = LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"))
+	if hum and root then
+		pcall(function()
+			hum:ChangeState(Enum.HumanoidStateType.Jumping)
+		end)
+		local boostY = jumpEnabled and math.clamp(jumpValue * 0.75, 42, 180) or 52
+		root.AssemblyLinearVelocity = Vector3.new(root.AssemblyLinearVelocity.X, boostY, root.AssemblyLinearVelocity.Z)
+	end
+end)
+
+-- TAB TELEPORT
 local _, setTpBtn = makeToggleRow(pages.Teleport, "Activate TP Button", false, function(on)
 	tpButtonActive = on
 	QuickTPBtn.Visible = on
@@ -987,6 +1010,56 @@ local _, setFlingTarget = makeToggleRow(pages.Teleport, "Fling Target", false, f
 end)
 setters.flingTarget = setFlingTarget
 
+-- TAB AIM: Aim Head (FOV) + Slider, Wallbang, Noclip
+local _, setAimHead = makeToggleRow(pages.Aim, "Aim Head (FOV)", false, function(on)
+	aimHeadEnabled = on
+	fovRingFrame.Visible = on
+end)
+setters.aimHead = setAimHead
+
+makeSliderCard(pages.Aim, "Aim FOV Radius", 40, 350, aimFov, " px", function(v)
+	aimFov = v
+	fovRingFrame.Size = UDim2.new(0, aimFov * 2, 0, aimFov * 2)
+end)
+
+local _, setWallbang = makeToggleRow(pages.Aim, "Wallbang", false, function(on)
+	wallbangEnabled = on
+end)
+setters.wallbang = setWallbang
+
+local _, setNoclip = makeToggleRow(pages.Aim, "Noclip", false, function(on)
+	noclipEnabled = on
+end)
+setters.noclip = setNoclip
+
+-- TAB LAG TOOL TM: Plastic Fix Lag, Bright Map, ESP, Anti-Fall, Spam, Pull Orbit
+local _, setFixLag = makeToggleRow(pages["Lag Tool TM"], "Fix Lag (Plastic Boost)", false, function(on)
+	fixLagEnabled = on
+	if on then
+		applyPlasticFixLag(true)
+	end
+end)
+setters.fixLag = setFixLag
+
+local _, setBrightMap = makeToggleRow(pages["Lag Tool TM"], "Bright Map", false, function(on)
+	brightMapEnabled = on
+	applyBrightMap(on)
+end)
+setters.brightMap = setBrightMap
+
+local _, setEsp = makeToggleRow(pages["Lag Tool TM"], "ESP Rainbow & Name", false, function(on)
+	espEnabled = on
+	if not on then
+		clearAllEsp()
+	end
+end)
+setters.esp = setEsp
+
+local _, setAntiFall = makeToggleRow(pages["Lag Tool TM"], "Anti-Fall", false, function(on)
+	antiFallEnabled = on
+end)
+setters.antiFall = setAntiFall
+
 local _, setSpam = makeToggleRow(pages["Lag Tool TM"], "Spam Heavy Remz", false, function(on)
 	spamHeavyEnabled = on
 end)
@@ -1022,6 +1095,7 @@ resetBtn.Activated:Connect(function()
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if hum then
 		hum.WalkSpeed = 16
+		applyJumpToHumanoid(hum, 50)
 	end
 end)
 local function getBestTargetInFov()
@@ -1063,6 +1137,7 @@ end
 local cachedProps = {}
 local lastPropScan = 0
 local lastRemoteScan = 0
+local lastPlasticScan = 0
 local cachedRemotes = {}
 local spamPulseTimer = 0
 local orbitAngle = 0
@@ -1157,6 +1232,15 @@ RunService.Heartbeat:Connect(function(dt)
 
 	if hum and speedEnabled and hum.WalkSpeed ~= speedValue then
 		hum.WalkSpeed = speedValue
+	end
+
+	if hum and jumpEnabled then
+		applyJumpToHumanoid(hum, jumpValue)
+	end
+
+	if fixLagEnabled and now - lastPlasticScan >= 2.5 then
+		lastPlasticScan = now
+		applyPlasticFixLag(true)
 	end
 
 	if brightMapEnabled and Lighting.ClockTime ~= 14 then
