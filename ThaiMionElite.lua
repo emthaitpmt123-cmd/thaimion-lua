@@ -62,7 +62,7 @@ local function addCorner(inst, radius)
 		old:Destroy()
 	end
 	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, radius or 10)
+	c.CornerRadius = UDim.new(0, radius or 11)
 	c.Parent = inst
 	return c
 end
@@ -277,13 +277,13 @@ local function showSuccessBanner(titleText, subText)
 	banner:Destroy()
 end
 
-local FULL_SIZE = UDim2.new(0, 510, 0, 355)
-local MINI_SIZE = UDim2.new(0, 255, 0, 42)
+local FULL_SIZE = UDim2.new(0, 500, 0, 350)
+local MINI_SIZE = UDim2.new(0, 250, 0, 42)
 
 local MainFrame = Instance.new("Frame")
 MainFrame.Name = "MainFrame"
 MainFrame.Size = FULL_SIZE
-MainFrame.Position = UDim2.new(0, 120, 0, 46)
+MainFrame.Position = UDim2.new(0, 125, 0, 46)
 MainFrame.BackgroundColor3 = THEME.GlassMain
 MainFrame.BackgroundTransparency = THEME.GlassMainAlpha
 MainFrame.BorderSizePixel = 0
@@ -354,13 +354,14 @@ TabBar.Parent = MainFrame
 local TabLayout = Instance.new("UIListLayout")
 TabLayout.FillDirection = Enum.FillDirection.Horizontal
 TabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-TabLayout.Padding = UDim.new(0, 7)
+TabLayout.Padding = UDim.new(0, 8)
 TabLayout.Parent = TabBar
 
 local ContentArea = Instance.new("Frame")
-ContentArea.Size = UDim2.new(1, -28, 1, -94)
+ContentArea.Size = UDim2.new(1, -28, 1, -96)
 ContentArea.Position = UDim2.new(0, 14, 0, 88)
 ContentArea.BackgroundTransparency = 1
+ContentArea.ClipsDescendants = true
 ContentArea.Parent = MainFrame
 
 local pages = {}
@@ -372,13 +373,21 @@ local function createPage(name)
 	page.Size = UDim2.new(1, 0, 1, 0)
 	page.BackgroundTransparency = 1
 	page.BorderSizePixel = 0
-	page.ScrollBarThickness = 4
+	page.ScrollBarThickness = 3
 	page.ScrollBarImageColor3 = THEME.AccentBlue
 	page.CanvasSize = UDim2.new(0, 0, 0, 0)
 	page.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	page.ScrollingEnabled = true
+	page.ClipsDescendants = true
 	page.Visible = false
 	page.Parent = ContentArea
+
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0, 2)
+	pad.PaddingBottom = UDim.new(0, 10)
+	pad.PaddingLeft = UDim.new(0, 2)
+	pad.PaddingRight = UDim.new(0, 8)
+	pad.Parent = page
 
 	local list = Instance.new("UIListLayout")
 	list.Padding = UDim.new(0, 8)
@@ -393,7 +402,7 @@ local function createTabButton(name, order)
 	local btn = Instance.new("TextButton")
 	btn.Name = name .. "Tab"
 	btn.LayoutOrder = order
-	btn.Size = UDim2.new(0.236, 0, 1, 0)
+	btn.Size = UDim2.new(0.235, 0, 1, 0)
 	btn.BackgroundColor3 = THEME.GlassCard
 	btn.BackgroundTransparency = THEME.GlassCardAlpha
 	btn.BorderSizePixel = 0
@@ -436,16 +445,16 @@ end
 local function makeToggleRow(parent, labelPrefix, initialState, onToggle)
 	local state = initialState and true or false
 	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(1, 0, 0, 38)
+	btn.Size = UDim2.new(1, -2, 0, 36)
 	btn.BackgroundColor3 = state and THEME.AccentBlue or THEME.GlassCard
 	btn.BackgroundTransparency = state and 0.14 or THEME.GlassCardAlpha
 	btn.BorderSizePixel = 0
 	btn.AutoButtonColor = false
 	btn.TextColor3 = state and THEME.TextWhite or THEME.TextDark
-	btn.TextSize = 12.5
+	btn.TextSize = 12
 	btn.Font = Enum.Font.GothamBold
 	btn.Parent = parent
-	addCorner(btn, 12)
+	addCorner(btn, 11)
 	local st = addStroke(btn, THEME.StrokeSoft, 1.25, state and 0.14 or 0.22)
 
 	local function refresh()
@@ -488,17 +497,17 @@ end
 local function makeSliderCard(parent, titlePrefix, minVal, maxVal, defaultVal, unitSuffix, onChanged)
 	local currentVal = math.clamp(defaultVal, minVal, maxVal)
 	local card = Instance.new("Frame")
-	card.Size = UDim2.new(1, 0, 0, 52)
+	card.Size = UDim2.new(1, -2, 0, 50)
 	card.BackgroundColor3 = THEME.GlassCard
 	card.BackgroundTransparency = THEME.GlassCardAlpha
 	card.BorderSizePixel = 0
 	card.Active = true
 	card.Parent = parent
-	addCorner(card, 12)
+	addCorner(card, 11)
 	addStroke(card, THEME.StrokeSoft, 1.2, 0.22)
 
 	local titleLbl = Instance.new("TextLabel")
-	titleLbl.Size = UDim2.new(1, -18, 0, 20)
+	titleLbl.Size = UDim2.new(1, -18, 0, 18)
 	titleLbl.Position = UDim2.new(0, 10, 0, 4)
 	titleLbl.BackgroundTransparency = 1
 	titleLbl.Text = titlePrefix .. ": " .. tostring(currentVal) .. (unitSuffix or "")
@@ -509,8 +518,8 @@ local function makeSliderCard(parent, titlePrefix, minVal, maxVal, defaultVal, u
 	titleLbl.Parent = card
 
 	local hitBox = Instance.new("TextButton")
-	hitBox.Size = UDim2.new(1, -18, 0, 28)
-	hitBox.Position = UDim2.new(0, 10, 0, 21)
+	hitBox.Size = UDim2.new(1, -20, 0, 26)
+	hitBox.Position = UDim2.new(0, 10, 0, 20)
 	hitBox.BackgroundTransparency = 1
 	hitBox.BorderSizePixel = 0
 	hitBox.Text = ""
@@ -536,13 +545,13 @@ local function makeSliderCard(parent, titlePrefix, minVal, maxVal, defaultVal, u
 	addCorner(fill, 4)
 
 	local knob = Instance.new("Frame")
-	knob.Size = UDim2.new(0, 17, 0, 17)
+	knob.Size = UDim2.new(0, 16, 0, 16)
 	knob.AnchorPoint = Vector2.new(0.5, 0.5)
 	knob.Position = UDim2.new(ratio, 0, 0.5, 0)
 	knob.BackgroundColor3 = THEME.TextWhite
 	knob.BorderSizePixel = 0
 	knob.Parent = track
-	addCorner(knob, 9)
+	addCorner(knob, 8)
 	addStroke(knob, THEME.AccentBlue, 2, 0.1)
 
 	local activeInput = nil
@@ -614,13 +623,13 @@ end
 local function makeNumberInputCard(parent, titlePrefix, minVal, maxVal, defaultVal, suffixText, onChanged)
 	local currentVal = math.clamp(defaultVal, minVal, maxVal)
 	local card = Instance.new("Frame")
-	card.Size = UDim2.new(1, 0, 0, 42)
+	card.Size = UDim2.new(1, -2, 0, 40)
 	card.BackgroundColor3 = THEME.GlassCard
 	card.BackgroundTransparency = THEME.GlassCardAlpha
 	card.BorderSizePixel = 0
 	card.Active = true
 	card.Parent = parent
-	addCorner(card, 12)
+	addCorner(card, 11)
 	addStroke(card, THEME.StrokeSoft, 1.2, 0.22)
 
 	local lbl = Instance.new("TextLabel")
@@ -636,8 +645,8 @@ local function makeNumberInputCard(parent, titlePrefix, minVal, maxVal, defaultV
 	lbl.Parent = card
 
 	local box = Instance.new("TextBox")
-	box.Size = UDim2.new(0.41, -6, 0, 28)
-	box.Position = UDim2.new(0.58, 0, 0.5, -14)
+	box.Size = UDim2.new(0.41, -8, 0, 26)
+	box.Position = UDim2.new(0.58, 0, 0.5, -13)
 	box.BackgroundColor3 = THEME.GlassMain
 	box.BackgroundTransparency = 0.15
 	box.BorderSizePixel = 0
@@ -675,6 +684,7 @@ local speedValue = 80
 local jumpEnabled = false
 local jumpValue = 120
 local infJumpEnabled = false
+local antiFallEnabled = false
 
 local fixLagEnabled = false
 local brightMapEnabled = false
@@ -683,7 +693,6 @@ local fakeFpsEnabled = false
 local fakeFpsValue = 1000
 
 local noclipEnabled = false
-local antiFallEnabled = false
 local aimHeadEnabled = false
 local aimFov = 140
 local wallbangEnabled = false
@@ -1069,6 +1078,11 @@ UserInputService.JumpRequest:Connect(function()
 	end
 end)
 
+local _, setAntiFall = makeToggleRow(pages.Main, "Anti-Fall", false, function(on)
+	antiFallEnabled = on
+end)
+setters.antiFall = setAntiFall
+
 local _, setFixLag = makeToggleRow(pages.Main, "Fix Lag (Plastic)", false, function(on)
 	fixLagEnabled = on
 	if on then
@@ -1115,17 +1129,24 @@ end)
 setters.tpBtn = setTpBtn
 
 local playerListFrame = Instance.new("ScrollingFrame")
-playerListFrame.Size = UDim2.new(1, 0, 0, 120)
+playerListFrame.Size = UDim2.new(1, -2, 0, 115)
 playerListFrame.BackgroundColor3 = THEME.GlassCard
 playerListFrame.BackgroundTransparency = THEME.GlassCardAlpha
 playerListFrame.BorderSizePixel = 0
-playerListFrame.ScrollBarThickness = 4
+playerListFrame.ScrollBarThickness = 3
 playerListFrame.ScrollBarImageColor3 = THEME.AccentBlue
 playerListFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
 playerListFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
 playerListFrame.Parent = pages.Teleport
-addCorner(playerListFrame, 12)
+addCorner(playerListFrame, 11)
 addStroke(playerListFrame, THEME.StrokeSoft, 1.2, 0.22)
+
+local playerListPad = Instance.new("UIPadding")
+playerListPad.PaddingTop = UDim.new(0, 6)
+playerListPad.PaddingBottom = UDim.new(0, 6)
+playerListPad.PaddingLeft = UDim.new(0, 6)
+playerListPad.PaddingRight = UDim.new(0, 6)
+playerListPad.Parent = playerListFrame
 
 local playerListLayout = Instance.new("UIListLayout")
 playerListLayout.Padding = UDim.new(0, 5)
@@ -1156,7 +1177,7 @@ local function rebuildPlayerList()
 	for _, plr in ipairs(Players:GetPlayers()) do
 		if plr ~= LocalPlayer then
 			local row = Instance.new("TextButton")
-			row.Size = UDim2.new(1, -6, 0, 28)
+			row.Size = UDim2.new(1, -4, 0, 28)
 			row.BackgroundColor3 = THEME.GlassMain
 			row.BackgroundTransparency = 0.3
 			row.BorderSizePixel = 0
@@ -1201,7 +1222,7 @@ local _, setFlingTarget = makeToggleRow(pages.Teleport, "Fling Target", false, f
 end)
 setters.flingTarget = setFlingTarget
 
--- TAB AIM
+-- TAB AIM (Aim Head + FOV + Wallbang + Noclip + ESP Rainbow & Name)
 local _, setAimHead = makeToggleRow(pages.Aim, "Aim Head (FOV)", false, function(on)
 	aimHeadEnabled = on
 	fovRingFrame.Visible = on
@@ -1223,8 +1244,7 @@ local _, setNoclip = makeToggleRow(pages.Aim, "Noclip", false, function(on)
 end)
 setters.noclip = setNoclip
 
--- TAB LAG TOOL TM
-local _, setEsp = makeToggleRow(pages["Lag Tool TM"], "ESP Rainbow & Name", false, function(on)
+local _, setEsp = makeToggleRow(pages.Aim, "ESP Rainbow & Name", false, function(on)
 	espEnabled = on
 	if not on then
 		clearAllEsp()
@@ -1232,11 +1252,7 @@ local _, setEsp = makeToggleRow(pages["Lag Tool TM"], "ESP Rainbow & Name", fals
 end)
 setters.esp = setEsp
 
-local _, setAntiFall = makeToggleRow(pages["Lag Tool TM"], "Anti-Fall", false, function(on)
-	antiFallEnabled = on
-end)
-setters.antiFall = setAntiFall
-
+-- TAB LAG TOOL TM
 local _, setSpam = makeToggleRow(pages["Lag Tool TM"], "Spam Heavy Remz", false, function(on)
 	spamHeavyEnabled = on
 end)
@@ -1252,17 +1268,17 @@ end)
 setters.orbit = setOrbit
 
 local resetBtn = Instance.new("TextButton")
-resetBtn.Size = UDim2.new(1, 0, 0, 38)
+resetBtn.Size = UDim2.new(1, -2, 0, 36)
 resetBtn.BackgroundColor3 = THEME.GlassCard
 resetBtn.BackgroundTransparency = THEME.GlassCardAlpha
 resetBtn.BorderSizePixel = 0
 resetBtn.AutoButtonColor = false
 resetBtn.Text = "Restore / Reset All"
 resetBtn.TextColor3 = THEME.AccentRed
-resetBtn.TextSize = 12.5
+resetBtn.TextSize = 12
 resetBtn.Font = Enum.Font.GothamBold
 resetBtn.Parent = pages["Lag Tool TM"]
-addCorner(resetBtn, 12)
+addCorner(resetBtn, 11)
 addStroke(resetBtn, THEME.StrokeSoft, 1.2, 0.22)
 
 resetBtn.Activated:Connect(function()
