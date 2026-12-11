@@ -773,7 +773,6 @@ local lastRetryClock = 0
 local activeThemePreset = nil
 local lockedClockTime = nil
 local lockedLatitude = nil
-local themeTmSkyGroup = nil
 
 local setters = {}
 local themeSetters = {}
@@ -1027,100 +1026,7 @@ local function getOrCreateShaderInstance(className, name)
 	return inst
 end
 
-local function destroyThemeTmSky()
-	if themeTmSkyGroup then
-		pcall(function()
-			if themeTmSkyGroup.folder then
-				themeTmSkyGroup.folder:Destroy()
-			end
-		end)
-		themeTmSkyGroup = nil
-	end
-end
-
-local function ensureThemeTmSky()
-	if themeTmSkyGroup and themeTmSkyGroup.folder and themeTmSkyGroup.folder.Parent then
-		return themeTmSkyGroup
-	end
-
-	local folder = Instance.new("Folder")
-	folder.Name = "TM_DarkSky_RedTextGroup"
-	folder.Parent = Workspace
-
-	local items = {}
-	local count = 14
-	for i = 1, count do
-		local anchor = Instance.new("Part")
-		anchor.Name = "TM_SkyWord_" .. tostring(i)
-		anchor.Size = Vector3.new(1, 1, 1)
-		anchor.Transparency = 1
-		anchor.Anchored = true
-		anchor.CanCollide = false
-		anchor.CanTouch = false
-		anchor.CanQuery = false
-		anchor.Parent = folder
-
-		local bb = Instance.new("BillboardGui")
-		bb.Name = "TM_SkyWord_BB_" .. tostring(i)
-		bb.Adornee = anchor
-		bb.Size = UDim2.new(0, 170, 0, 42)
-		bb.MaxDistance = 1200
-		bb.AlwaysOnTop = false
-		bb.Parent = anchor
-
-		local lbl = Instance.new("TextLabel")
-		lbl.Size = UDim2.new(1, 0, 1, 0)
-		lbl.BackgroundTransparency = 1
-		lbl.Text = "THAIMION"
-		lbl.TextColor3 = Color3.fromRGB(255, 24, 24)
-		lbl.TextStrokeColor3 = Color3.fromRGB(75, 0, 0)
-		lbl.TextStrokeTransparency = 0.25
-		lbl.TextScaled = true
-		lbl.Font = Enum.Font.GothamBlack
-		lbl.Parent = bb
-
-		table.insert(items, {
-			anchor = anchor,
-			phase = (i / count) * math.pi * 2,
-			radius = 75 + ((i * 29) % 120),
-			height = 42 + ((i * 17) % 58),
-			speed = 0.32 + ((i % 4) * 0.08),
-		})
-	end
-
-	themeTmSkyGroup = {
-		folder = folder,
-		items = items,
-	}
-	return themeTmSkyGroup
-end
-
-local function updateThemeTmSky()
-	if activeThemePreset ~= "Theme TM" then
-		destroyThemeTmSky()
-		return
-	end
-
-	local g = ensureThemeTmSky()
-	local char = LocalPlayer.Character
-	local root = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Head"))
-	local cam = Workspace.CurrentCamera
-	local origin = (root and root.Position) or (cam and cam.CFrame.Position) or Vector3.new(0, 20, 0)
-	local t = tick()
-
-	for _, item in ipairs(g.items) do
-		local angle = t * item.speed + item.phase
-		local x = origin.X + math.cos(angle) * item.radius
-		local z = origin.Z + math.sin(angle) * item.radius
-		local y = origin.Y + item.height + math.sin(t * 1.4 + item.phase) * 10
-		pcall(function()
-			item.anchor.Position = Vector3.new(x, y, z)
-		end)
-	end
-end
-
 local function removeCustomShaders()
-	destroyThemeTmSky()
 	for _, n in ipairs({
 		"TM_Shader_Sky",
 		"TM_Shader_Atmosphere",
@@ -1175,10 +1081,6 @@ local function applyShaderTimePreset(presetName)
 	if brightMapEnabled and setters.brightMap then
 		brightMapEnabled = false
 		setters.brightMap(false)
-	end
-
-	if presetName ~= "Theme TM" then
-		destroyThemeTmSky()
 	end
 
 	for _, child in ipairs(Lighting:GetChildren()) do
@@ -1424,46 +1326,6 @@ local function applyShaderTimePreset(presetName)
 			dof.FocusDistance = 170
 			dof.InFocusRadius = 95
 			dof.NearIntensity = 0
-
-		elseif presetName == "Theme TM" then
-			lockedClockTime = 0
-			lockedLatitude = 45
-			Lighting.ClockTime = 0
-			Lighting.GeographicLatitude = 45
-			Lighting.Brightness = 0.2
-			Lighting.ExposureCompensation = -0.2
-			Lighting.ShadowSoftness = 0.25
-			Lighting.Ambient = Color3.fromRGB(8, 8, 12)
-			Lighting.OutdoorAmbient = Color3.fromRGB(10, 10, 16)
-			Lighting.ColorShift_Top = Color3.fromRGB(4, 4, 8)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(2, 2, 5)
-			Lighting.FogColor = Color3.fromRGB(2, 2, 5)
-			Lighting.FogStart = 220
-			Lighting.FogEnd = 2200
-
-			sky.CelestialBodiesShown = false
-			sky.StarCount = 0
-
-			atmo.Density = 0.42
-			atmo.Offset = 0.05
-			atmo.Color = Color3.fromRGB(3, 3, 6)
-			atmo.Decay = Color3.fromRGB(1, 1, 4)
-			atmo.Glare = 0
-			atmo.Haze = 0.3
-
-			cc.Brightness = -0.05
-			cc.Contrast = 0.2
-			cc.Saturation = 0.2
-			cc.TintColor = Color3.fromRGB(255, 210, 210)
-
-			bloom.Intensity = 0.55
-			bloom.Size = 22
-			bloom.Threshold = 0.95
-
-			sunRays.Intensity = 0
-			dof.Enabled = false
-
-			updateThemeTmSky()
 		end
 	end)
 end
@@ -1983,7 +1845,7 @@ end)
 setters.esp = setEsp
 
 -- TOOL TM TAB
-makeTextInputCard(pages["Tool TM"], "Sound Box ID", soundIdInput, "Please enter the music ID", function(txt)
+makeTextInputCard(pages["Tool TM"], "Sound Box ID", "", "Please enter the music ID", function(txt)
 	soundIdInput = txt
 	if soundBoxEnabled then
 		syncProximitySoundBox()
@@ -2090,11 +1952,6 @@ local _, setShore = makeToggleRow(pages.Theme, "Shore", false, function(on)
 	selectTimeTheme("Shore", on)
 end)
 themeSetters.Shore = setShore
-
-local _, setThemeTm = makeToggleRow(pages.Theme, "Theme TM", false, function(on)
-	selectTimeTheme("Theme TM", on)
-end)
-themeSetters["Theme TM"] = setThemeTm
 
 local resetThemeBtn = Instance.new("TextButton")
 resetThemeBtn.Size = UDim2.new(1, -2, 0, 36)
@@ -2213,11 +2070,10 @@ local function restorePulledParts()
 end
 
 task.spawn(function()
-	task.wait(0.6)
 	local all = Workspace:GetDescendants()
 	for i = 1, #all do
 		trackPotentialGravityPart(all[i])
-		if i % 400 == 0 then
+		if i % 350 == 0 then
 			task.wait()
 		end
 	end
@@ -2332,10 +2188,6 @@ RunService.Heartbeat:Connect(function(dt)
 				Lighting.GeographicLatitude = lockedLatitude
 			end
 		end)
-	end
-
-	if activeThemePreset == "Theme TM" then
-		updateThemeTmSky()
 	end
 
 	if soundBoxEnabled then
