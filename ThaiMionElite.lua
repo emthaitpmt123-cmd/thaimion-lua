@@ -749,9 +749,6 @@ local fakeFpsValue = 1000
 local noclipEnabled = false
 local aimHeadEnabled = false
 local aimFov = 140
-local cameraFovEnabled = false
-local cameraFovDegrees = 70
-local defaultCameraFov = 70
 local wallbangEnabled = false
 local espEnabled = false
 
@@ -1953,29 +1950,6 @@ makeSliderCard(pages.Aim, "Aim FOV Radius", 40, 350, aimFov, " px", function(v)
 	fovRingFrame.Size = UDim2.new(0, aimFov * 2, 0, aimFov * 2)
 end)
 
-local _, setCameraFov = makeToggleRow(pages.Aim, "Custom Camera FOV", false, function(on)
-	cameraFovEnabled = on
-	local cam = Workspace.CurrentCamera
-	if cam then
-		if on then
-			cam.FieldOfView = cameraFovDegrees
-		else
-			cam.FieldOfView = defaultCameraFov
-		end
-	end
-end)
-setters.cameraFov = setCameraFov
-
-makeSliderCard(pages.Aim, "Camera FOV (View Angle)", 30, 120, cameraFovDegrees, "°", function(v)
-	cameraFovDegrees = v
-	if cameraFovEnabled then
-		local cam = Workspace.CurrentCamera
-		if cam then
-			cam.FieldOfView = cameraFovDegrees
-		end
-	end
-end)
-
 local _, setWallbang = makeToggleRow(pages.Aim, "Wallbang", false, function(on)
 	wallbangEnabled = on
 end)
@@ -2049,10 +2023,6 @@ resetBtn.Activated:Connect(function()
 	end
 	stopProximitySoundBox()
 	applyShaderTimePreset(nil)
-	local cam = Workspace.CurrentCamera
-	if cam then
-		cam.FieldOfView = defaultCameraFov
-	end
 	local char = LocalPlayer.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if hum then
@@ -2572,16 +2542,6 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 
 	local cam = Workspace.CurrentCamera
-	if cam then
-		if cameraFovEnabled then
-			if math.abs(cam.FieldOfView - cameraFovDegrees) > 0.05 then
-				cam.FieldOfView = cameraFovDegrees
-			end
-		else
-			defaultCameraFov = cam.FieldOfView
-		end
-	end
-
 	local center = cam and Vector2.new(cam.ViewportSize.X * 0.5, cam.ViewportSize.Y * 0.5) or Vector2.zero
 
 	fovRingFrame.Visible = aimHeadEnabled
@@ -2660,10 +2620,6 @@ CloseBtn.Activated:Connect(function()
 	stopProximitySoundBox()
 	restorePulledParts()
 	restoreOriginalLighting()
-	local cam = Workspace.CurrentCamera
-	if cam then
-		cam.FieldOfView = defaultCameraFov
-	end
 	if FloatingTPGui then
 		pcall(function() FloatingTPGui:Destroy() end)
 	end
