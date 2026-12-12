@@ -640,7 +640,7 @@ StatsGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 StatsGui.Parent = TM.PGui
 TM.StatsGui = StatsGui
 
-local PILL_Y = 46
+local PILL_Y = 14
 local TOP_PILL_POS = UDim2.new(0.5, 0, 0, PILL_Y)
 local TOP_PILL_SIZE = UDim2.new(0, 104, 0, 28)
 local FULL_SIZE = UDim2.new(0, 504, 0, 326)
@@ -763,7 +763,7 @@ TM.MainFrame = MainFrame
 
 local isMenuOpen = false
 local hasCustomDragPos = false
-local savedOpenPos = UDim2.new(0, getCenterX(), 0, 62)
+local savedOpenPos = UDim2.new(0, getCenterX(), 0, 52)
 
 local morphState = {
 	active = false,
@@ -960,7 +960,7 @@ local function setMenuOpen(openState, instant)
 		morphState.active = false
 		PillLabelBtn.Visible = false
 		local targetX = hasCustomDragPos and savedOpenPos.X.Offset or centerX
-		local targetY = hasCustomDragPos and savedOpenPos.Y.Offset or 62
+		local targetY = hasCustomDragPos and savedOpenPos.Y.Offset or 52
 
 		if instant then
 			MainFrame.Position = UDim2.new(0, targetX, 0, targetY)
@@ -1006,7 +1006,7 @@ local function setMenuOpen(openState, instant)
 		end
 
 		local startX = MainFrame.Position.X.Scale == 0 and MainFrame.Position.X.Offset or centerX
-		local startY = MainFrame.Position.Y.Scale == 0 and MainFrame.Position.Y.Offset or 62
+		local startY = MainFrame.Position.Y.Scale == 0 and MainFrame.Position.Y.Offset or 52
 		if hasCustomDragPos then
 			savedOpenPos = UDim2.new(0, startX, 0, startY)
 		end
