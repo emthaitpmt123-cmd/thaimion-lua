@@ -72,6 +72,48 @@ for _, name in ipairs({
 	end
 end
 
+local springItems = {}
+
+function TM.triggerSpring(target, startScale, stiffness, damping)
+	if not target or not target.Parent then
+		return
+	end
+	local sc = target:FindFirstChildOfClass("UIScale")
+	if not sc then
+		sc = Instance.new("UIScale")
+		sc.Parent = target
+	end
+	sc.Scale = startScale or 0.94
+	springItems[target] = {
+		scaleInst = sc,
+		scale = startScale or 0.94,
+		vel = 0,
+		target = 1.0,
+		k = stiffness or 185,
+		d = damping or 17,
+	}
+end
+
+RunService.RenderStepped:Connect(function(dt)
+	local clampedDt = math.min(dt, 0.05)
+	for inst, item in pairs(springItems) do
+		if not inst or not inst.Parent or not item.scaleInst or not item.scaleInst.Parent then
+			springItems[inst] = nil
+		else
+			local force = (item.target - item.scale) * item.k
+			item.vel = (item.vel + force * clampedDt) * math.exp(-item.d * clampedDt)
+			item.scale = item.scale + item.vel * clampedDt
+			item.scaleInst.Scale = item.scale
+			if math.abs(item.target - item.scale) < 0.0012 and math.abs(item.vel) < 0.002 then
+				item.scale = item.target
+				item.vel = 0
+				item.scaleInst.Scale = item.target
+				springItems[inst] = nil
+			end
+		end
+	end
+end)
+
 function TM.addCorner(inst, radius)
 	local old = inst:FindFirstChildOfClass("UICorner")
 	if old then
@@ -128,20 +170,8 @@ function TM.addGlassSheen(inst, cornerRadius)
 	return sheen
 end
 
-function TM.bubblePop(target, peakScale, settleTime)
-	if not target or not target.Parent then
-		return
-	end
-	local sc = target:FindFirstChildOfClass("UIScale")
-	if not sc then
-		sc = Instance.new("UIScale")
-		sc.Parent = target
-	end
-	sc.Scale = 0.92
-	local t1 = TweenService:Create(sc, TweenInfo.new(settleTime or 0.22, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
-		Scale = peakScale or 1.0,
-	})
-	t1:Play()
+function TM.bubblePop(target, _, _)
+	TM.triggerSpring(target, 0.94, 175, 16)
 end
 
 function TM.isPointerStart(input)
@@ -302,13 +332,13 @@ function TM.makeToggleRow(parent, labelPrefix, initialState, onToggle)
 		local targetKnobPos = state and UDim2.new(1, -19, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
 		local targetPillCol = state and T.AccentBlue or T.GlassPillOff
 		if animate then
-			TweenService:Create(knob, TweenInfo.new(0.24, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
+			TweenService:Create(knob, TweenInfo.new(0.26, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
 				Position = targetKnobPos,
 			}):Play()
-			TweenService:Create(pill, TweenInfo.new(0.2, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
+			TweenService:Create(pill, TweenInfo.new(0.22, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
 				BackgroundColor3 = targetPillCol,
 			}):Play()
-			TM.bubblePop(row, 1.0, 0.18)
+			TM.bubblePop(row)
 		else
 			knob.Position = targetKnobPos
 			pill.BackgroundColor3 = targetPillCol
@@ -581,6 +611,7 @@ function TM.makeTextInputCard(parent, titlePrefix, defaultText, placeholderText,
 end
 local T = TM.THEME
 local TweenService = TM.Services.TweenService
+local RunService = TM.Services.RunService
 
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "ThaiMionElite_LiquidGlass"
@@ -608,15 +639,15 @@ StatsGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 StatsGui.Parent = TM.PGui
 TM.StatsGui = StatsGui
 
-local TOP_PILL_POS = UDim2.new(0.5, -43, 0, 8)
+local TOP_PILL_POS = UDim2.new(0.5, -43, 0, 18)
 local TOP_PILL_SIZE = UDim2.new(0, 86, 0, 28)
 local FULL_SIZE = UDim2.new(0, 504, 0, 326)
-local OPEN_DEFAULT_POS = UDim2.new(0.5, -252, 0, 44)
+local OPEN_DEFAULT_POS = UDim2.new(0.5, -252, 0, 54)
 
 local TopStatsBar = Instance.new("TextButton")
 TopStatsBar.Name = "TopStatsBar"
 TopStatsBar.Size = UDim2.new(0, 214, 0, 24)
-TopStatsBar.Position = UDim2.new(0, 12, 0, 8)
+TopStatsBar.Position = UDim2.new(0, 14, 0, 14)
 TopStatsBar.BackgroundColor3 = T.GlassMain
 TopStatsBar.BackgroundTransparency = 0.56
 TopStatsBar.BorderSizePixel = 0
@@ -644,7 +675,7 @@ StatsLabel.Parent = TopStatsBar
 TM.StatsLabel = StatsLabel
 
 TM.attachFreeDrag(TopStatsBar, TopStatsBar, function()
-	TM.bubblePop(TopStatsBar, 1.0, 0.18)
+	TM.bubblePop(TopStatsBar)
 end, function()
 	return true
 end)
@@ -691,13 +722,13 @@ function TM.showSuccessBanner(titleText, subText)
 	subLbl.TextXAlignment = Enum.TextXAlignment.Left
 	subLbl.Parent = banner
 
-	local slideIn = TweenService:Create(banner, TweenInfo.new(0.36, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
-		Position = UDim2.new(0.5, -155, 0, 38),
+	local slideIn = TweenService:Create(banner, TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+		Position = UDim2.new(0.5, -155, 0, 46),
 	})
 	slideIn:Play()
 	slideIn.Completed:Wait()
 	task.wait(1.65)
-	local slideOut = TweenService:Create(banner, TweenInfo.new(0.28, Enum.EasingStyle.Sine, Enum.EasingDirection.In), {
+	local slideOut = TweenService:Create(banner, TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
 		Position = UDim2.new(0.5, -155, 0, -70),
 	})
 	slideOut:Play()
@@ -723,8 +754,27 @@ local mainSheen = TM.addGlassSheen(MainFrame, 24)
 TM.MainFrame = MainFrame
 
 local isMenuOpen = false
-local animToken = 0
 local savedOpenPos = OPEN_DEFAULT_POS
+
+local morphState = {
+	active = false,
+	opening = false,
+	w = TOP_PILL_SIZE.X.Offset,
+	h = TOP_PILL_SIZE.Y.Offset,
+	vw = 0,
+	vh = 0,
+	x = TOP_PILL_POS.X.Offset,
+	y = TOP_PILL_POS.Y.Offset,
+	vx = 0,
+	vy = 0,
+	r = 999,
+	vr = 0,
+	targetW = TOP_PILL_SIZE.X.Offset,
+	targetH = TOP_PILL_SIZE.Y.Offset,
+	targetX = TOP_PILL_POS.X.Offset,
+	targetY = TOP_PILL_POS.Y.Offset,
+	targetR = 999,
+}
 
 local PillLabelBtn = Instance.new("TextButton")
 PillLabelBtn.Name = "TopPillButton"
@@ -815,54 +865,110 @@ ContentArea.BackgroundTransparency = 1
 ContentArea.ClipsDescendants = true
 ContentArea.Parent = InnerBody
 
+RunService.RenderStepped:Connect(function(dt)
+	if not morphState.active then
+		return
+	end
+	local stepDt = math.min(dt, 0.05)
+	local kSize = 135
+	local dSize = 15.5
+	local kPos = 155
+	local dPos = 16.5
+	local kRad = 175
+	local dRad = 18.0
+
+	morphState.vw = (morphState.vw + (morphState.targetW - morphState.w) * kSize * stepDt) * math.exp(-dSize * stepDt)
+	morphState.w = morphState.w + morphState.vw * stepDt
+
+	morphState.vh = (morphState.vh + (morphState.targetH - morphState.h) * kSize * stepDt) * math.exp(-dSize * stepDt)
+	morphState.h = morphState.h + morphState.vh * stepDt
+
+	morphState.vx = (morphState.vx + (morphState.targetX - morphState.x) * kPos * stepDt) * math.exp(-dPos * stepDt)
+	morphState.x = morphState.x + morphState.vx * stepDt
+
+	morphState.vy = (morphState.vy + (morphState.targetY - morphState.y) * kPos * stepDt) * math.exp(-dPos * stepDt)
+	morphState.y = morphState.y + morphState.vy * stepDt
+
+	morphState.vr = (morphState.vr + (morphState.targetR - morphState.r) * kRad * stepDt) * math.exp(-dRad * stepDt)
+	morphState.r = morphState.r + morphState.vr * stepDt
+
+	local curR = math.clamp(morphState.r, 24, 999)
+	mainCorner.CornerRadius = UDim.new(0, math.floor(curR + 0.5))
+	MainFrame.Size = UDim2.new(0, math.max(TOP_PILL_SIZE.X.Offset, math.floor(morphState.w + 0.5)), 0, math.max(TOP_PILL_SIZE.Y.Offset, math.floor(morphState.h + 0.5)))
+	MainFrame.Position = UDim2.new(0, math.floor(morphState.x + 0.5), 0, math.floor(morphState.y + 0.5))
+
+	if morphState.opening and morphState.w >= FULL_SIZE.X.Offset * 0.72 then
+		InnerBody.Visible = true
+	end
+
+	local doneSize = math.abs(morphState.targetW - morphState.w) < 0.8 and math.abs(morphState.targetH - morphState.h) < 0.8 and math.abs(morphState.vw) < 2 and math.abs(morphState.vh) < 2
+	local donePos = math.abs(morphState.targetX - morphState.x) < 0.8 and math.abs(morphState.targetY - morphState.y) < 0.8 and math.abs(morphState.vx) < 2 and math.abs(morphState.vy) < 2
+	local doneRad = math.abs(morphState.targetR - morphState.r) < 1.5
+
+	if doneSize and donePos and doneRad then
+		morphState.active = false
+		MainFrame.Size = UDim2.new(0, morphState.targetW, 0, morphState.targetH)
+		MainFrame.Position = UDim2.new(0, morphState.targetX, 0, morphState.targetY)
+		mainCorner.CornerRadius = UDim.new(0, morphState.targetR)
+		if morphState.opening then
+			InnerBody.Visible = true
+			PillLabelBtn.Visible = false
+			if mainSheen then mainSheen.Visible = true end
+		else
+			InnerBody.Visible = false
+			PillLabelBtn.Visible = true
+			if mainSheen then mainSheen.Visible = false end
+		end
+	end
+end)
+
 local function setMenuOpen(openState, instant)
-	animToken += 1
-	local myToken = animToken
 	isMenuOpen = openState and true or false
 	TM.isMenuOpen = isMenuOpen
 
+	local curX = MainFrame.AbsolutePosition.X
+	local curY = MainFrame.AbsolutePosition.Y
+	local curW = math.max(TOP_PILL_SIZE.X.Offset, MainFrame.AbsoluteSize.X)
+	local curH = math.max(TOP_PILL_SIZE.Y.Offset, MainFrame.AbsoluteSize.Y)
+	local curR = mainCorner.CornerRadius.Offset
+
 	if openState then
+		morphState.active = false
 		PillLabelBtn.Visible = false
 		MainFrame.AnchorPoint = Vector2.new(0, 0)
 		if instant then
-			MainFrame.Position = OPEN_DEFAULT_POS
+			local initPos = TM.clampPositionToScreen(MainFrame, OPEN_DEFAULT_POS.X.Offset, OPEN_DEFAULT_POS.Y.Offset)
+			MainFrame.Position = initPos
+			MainFrame.Size = FULL_SIZE
 			mainCorner.CornerRadius = UDim.new(0, 24)
 			if mainSheen then mainSheen.Visible = true end
-			MainFrame.Size = FULL_SIZE
 			InnerBody.Visible = true
 			return
 		end
-		local pillPos = TM.clampPositionToScreen(MainFrame, MainFrame.AbsolutePosition.X, MainFrame.AbsolutePosition.Y)
-		MainFrame.Position = pillPos
-		MainFrame.Size = TOP_PILL_SIZE
-		mainCorner.CornerRadius = UDim.new(0, 999)
-		if mainSheen then mainSheen.Visible = true end
-		InnerBody.Visible = true
-
+		local clampedCur = TM.clampPositionToScreen(MainFrame, curX, curY)
 		local targetPos = TM.clampPositionToScreen(MainFrame, savedOpenPos.X.Offset, savedOpenPos.Y.Offset)
-		local tCorner = TweenService:Create(mainCorner, TweenInfo.new(0.24, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
-			CornerRadius = UDim.new(0, 24),
-		})
-		local tFrame = TweenService:Create(MainFrame, TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-			Size = FULL_SIZE,
-			Position = targetPos,
-		})
-		tCorner:Play()
-		tFrame:Play()
-		task.spawn(function()
-			tFrame.Completed:Wait()
-			if myToken ~= animToken or not isMenuOpen then return end
-			local bounceUp = TweenService:Create(MainFrame, TweenInfo.new(0.11, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
-				Size = UDim2.new(0, FULL_SIZE.X.Offset + 8, 0, FULL_SIZE.Y.Offset + 6),
-			})
-			bounceUp:Play()
-			bounceUp.Completed:Wait()
-			if myToken ~= animToken or not isMenuOpen then return end
-			TweenService:Create(MainFrame, TweenInfo.new(0.14, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
-				Size = FULL_SIZE,
-			}):Play()
-		end)
+		if mainSheen then mainSheen.Visible = true end
+		InnerBody.Visible = false
+
+		morphState.w = curW
+		morphState.h = curH
+		morphState.vw = 0
+		morphState.vh = 0
+		morphState.x = clampedCur.X.Offset
+		morphState.y = clampedCur.Y.Offset
+		morphState.vx = 0
+		morphState.vy = 0
+		morphState.r = (curR > 0) and curR or 999
+		morphState.vr = 0
+		morphState.targetW = FULL_SIZE.X.Offset
+		morphState.targetH = FULL_SIZE.Y.Offset
+		morphState.targetX = targetPos.X.Offset
+		morphState.targetY = targetPos.Y.Offset
+		morphState.targetR = 24
+		morphState.opening = true
+		morphState.active = true
 	else
+		morphState.active = false
 		InnerBody.Visible = false
 		if instant then
 			MainFrame.AnchorPoint = Vector2.new(0, 0)
@@ -873,35 +979,26 @@ local function setMenuOpen(openState, instant)
 			PillLabelBtn.Visible = true
 			return
 		end
-		local curX = MainFrame.AbsolutePosition.X
-		local curY = MainFrame.AbsolutePosition.Y
 		savedOpenPos = UDim2.new(0, curX, 0, curY)
-		local shrinkPos = TM.clampPositionToScreen(MainFrame, curX + (MainFrame.AbsoluteSize.X - TOP_PILL_SIZE.X.Offset) * 0.5, curY)
+		local shrinkPos = TM.clampPositionToScreen(MainFrame, curX + (curW - TOP_PILL_SIZE.X.Offset) * 0.5, curY)
 
-		local tFrame = TweenService:Create(MainFrame, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-			Size = TOP_PILL_SIZE,
-			Position = shrinkPos,
-		})
-		local tCorner = TweenService:Create(mainCorner, TweenInfo.new(0.24, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
-			CornerRadius = UDim.new(0, 999),
-		})
-		tFrame:Play()
-		tCorner:Play()
-		task.spawn(function()
-			tFrame.Completed:Wait()
-			if myToken ~= animToken or isMenuOpen then return end
-			if mainSheen then mainSheen.Visible = false end
-			PillLabelBtn.Visible = true
-			local popOut = TweenService:Create(MainFrame, TweenInfo.new(0.11, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
-				Size = UDim2.new(0, TOP_PILL_SIZE.X.Offset + 8, 0, TOP_PILL_SIZE.Y.Offset + 4),
-			})
-			popOut:Play()
-			popOut.Completed:Wait()
-			if myToken ~= animToken or isMenuOpen then return end
-			TweenService:Create(MainFrame, TweenInfo.new(0.14, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
-				Size = TOP_PILL_SIZE,
-			}):Play()
-		end)
+		morphState.w = curW
+		morphState.h = curH
+		morphState.vw = 0
+		morphState.vh = 0
+		morphState.x = curX
+		morphState.y = curY
+		morphState.vx = 0
+		morphState.vy = 0
+		morphState.r = (curR > 0) and curR or 24
+		morphState.vr = 0
+		morphState.targetW = TOP_PILL_SIZE.X.Offset
+		morphState.targetH = TOP_PILL_SIZE.Y.Offset
+		morphState.targetX = shrinkPos.X.Offset
+		morphState.targetY = shrinkPos.Y.Offset
+		morphState.targetR = 999
+		morphState.opening = false
+		morphState.active = true
 	end
 end
 
@@ -1005,7 +1102,7 @@ for idx, tabName in ipairs({ "Main", "Teleport", "Aim", "Tool TM", "Theme" }) do
 	local b = TM.createTabButton(tabName, idx)
 	b.Activated:Connect(function()
 		TM.selectTab(tabName)
-		TM.bubblePop(TM.pages[tabName], 1.0, 0.18)
+		TM.bubblePop(TM.pages[tabName])
 	end)
 end
 TM.state = TM.state or {
@@ -1944,7 +2041,7 @@ local _, setTpBtn = TM.makeToggleRow(tpPage, "Activate TP Button", false, functi
 	QuickTPBtn.Visible = on
 	if on then
 		QuickTPBtn.Position = TM.clampPositionToScreen(QuickTPBtn, QuickTPBtn.AbsolutePosition.X, QuickTPBtn.AbsolutePosition.Y)
-		TM.bubblePop(QuickTPBtn, 1.0, 0.2)
+		TM.bubblePop(QuickTPBtn)
 	end
 end)
 TM.setters.tpBtn = setTpBtn
@@ -2013,7 +2110,7 @@ local function rebuildPlayerList()
 			row.MouseButton1Click:Connect(function()
 				S.selectedTarget = plr
 				updatePlayerRowVisuals()
-				TM.bubblePop(row, 1.0, 0.16)
+				TM.bubblePop(row)
 			end)
 			playerRowButtons[plr] = row
 		end
@@ -2138,7 +2235,7 @@ TM.addCorner(resetBtn, 999)
 TM.addStroke(resetBtn, T.StrokeGlass, 1.15, 0.3)
 
 resetBtn.Activated:Connect(function()
-	TM.bubblePop(resetBtn, 1.0, 0.18)
+	TM.bubblePop(resetBtn)
 	for _, fn in pairs(TM.setters) do fn(false) end
 	for _, fn in pairs(TM.themeSetters) do fn(false) end
 	TM.destroyFakeBoxSound()
@@ -2208,7 +2305,7 @@ TM.addCorner(resetThemeBtn, 999)
 TM.addStroke(resetThemeBtn, T.StrokeGlass, 1.15, 0.3)
 
 resetThemeBtn.Activated:Connect(function()
-	TM.bubblePop(resetThemeBtn, 1.0, 0.18)
+	TM.bubblePop(resetThemeBtn)
 	for _, fn in pairs(TM.themeSetters) do fn(false) end
 	TM.applyShaderTimePreset(nil)
 end)
@@ -2622,7 +2719,7 @@ RunService.RenderStepped:Connect(function(dt)
 	statsBubbleClock += dt
 
 	if statsScale and TM.TopStatsBar and TM.TopStatsBar.Visible then
-		local pulse = 1 + (math.sin(statsBubbleClock * 2.8) * 0.018)
+		local pulse = 1 + (math.sin(statsBubbleClock * 2.4) * 0.014)
 		statsScale.Scale = pulse
 	end
 
@@ -2734,7 +2831,7 @@ LoaderOverlay.Parent = TM.ScreenGui
 TM.addCorner(LoaderOverlay, 24)
 TM.addStroke(LoaderOverlay, T.StrokeGlass, 1.45, 0.2)
 TM.addGlassSheen(LoaderOverlay, 24)
-TM.bubblePop(LoaderOverlay, 1.0, 0.24)
+TM.bubblePop(LoaderOverlay)
 
 local LoaderTitle = Instance.new("TextLabel")
 LoaderTitle.Size = UDim2.new(1, -24, 0, 22)
@@ -2802,7 +2899,7 @@ task.spawn(function()
 	end
 	if TM.TopStatsBar then
 		TM.TopStatsBar.Visible = true
-		TM.bubblePop(TM.TopStatsBar, 1.0, 0.22)
+		TM.bubblePop(TM.TopStatsBar)
 	end
 	task.wait(0.1)
 	TM.showSuccessBanner("Loaded Successfully", "THAIMION ELITE is ready")
