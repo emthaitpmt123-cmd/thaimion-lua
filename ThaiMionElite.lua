@@ -83,14 +83,14 @@ function TM.triggerSpring(target, startScale, stiffness, damping)
 		sc = Instance.new("UIScale")
 		sc.Parent = target
 	end
-	sc.Scale = startScale or 0.94
+	sc.Scale = startScale or 0.9
 	springItems[target] = {
 		scaleInst = sc,
-		scale = startScale or 0.94,
+		scale = startScale or 0.9,
 		vel = 0,
 		target = 1.0,
-		k = stiffness or 185,
-		d = damping or 17,
+		k = stiffness or 220,
+		d = damping or 13.5,
 	}
 end
 
@@ -171,7 +171,7 @@ function TM.addGlassSheen(inst, cornerRadius)
 end
 
 function TM.bubblePop(target, _, _)
-	TM.triggerSpring(target, 0.94, 175, 16)
+	TM.triggerSpring(target, 0.89, 220, 13)
 end
 
 function TM.isPointerStart(input)
@@ -332,7 +332,7 @@ function TM.makeToggleRow(parent, labelPrefix, initialState, onToggle)
 		local targetKnobPos = state and UDim2.new(1, -19, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
 		local targetPillCol = state and T.AccentBlue or T.GlassPillOff
 		if animate then
-			TweenService:Create(knob, TweenInfo.new(0.26, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+			TweenService:Create(knob, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
 				Position = targetKnobPos,
 			}):Play()
 			TweenService:Create(pill, TweenInfo.new(0.22, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
@@ -639,10 +639,10 @@ StatsGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 StatsGui.Parent = TM.PGui
 TM.StatsGui = StatsGui
 
-local TOP_PILL_POS = UDim2.new(0.5, -43, 0, 18)
-local TOP_PILL_SIZE = UDim2.new(0, 86, 0, 28)
+local TOP_PILL_POS = UDim2.new(0.5, -52, 0, 48)
+local TOP_PILL_SIZE = UDim2.new(0, 104, 0, 28)
 local FULL_SIZE = UDim2.new(0, 504, 0, 326)
-local OPEN_DEFAULT_POS = UDim2.new(0.5, -252, 0, 54)
+local OPEN_DEFAULT_POS = UDim2.new(0.5, -252, 0, 64)
 
 local TopStatsBar = Instance.new("TextButton")
 TopStatsBar.Name = "TopStatsBar"
@@ -780,9 +780,9 @@ local PillLabelBtn = Instance.new("TextButton")
 PillLabelBtn.Name = "TopPillButton"
 PillLabelBtn.Size = UDim2.new(1, 0, 1, 0)
 PillLabelBtn.BackgroundTransparency = 1
-PillLabelBtn.Text = "TM"
+PillLabelBtn.Text = "show TM"
 PillLabelBtn.TextColor3 = T.TextDark
-PillLabelBtn.TextSize = 12.5
+PillLabelBtn.TextSize = 12
 PillLabelBtn.Font = Enum.Font.GothamBold
 PillLabelBtn.AutoButtonColor = false
 PillLabelBtn.Active = true
@@ -870,12 +870,12 @@ RunService.RenderStepped:Connect(function(dt)
 		return
 	end
 	local stepDt = math.min(dt, 0.05)
-	local kSize = 135
-	local dSize = 15.5
-	local kPos = 155
-	local dPos = 16.5
-	local kRad = 175
-	local dRad = 18.0
+	local kSize = 175
+	local dSize = 12.8
+	local kPos = 195
+	local dPos = 13.5
+	local kRad = 210
+	local dRad = 15.0
 
 	morphState.vw = (morphState.vw + (morphState.targetW - morphState.w) * kSize * stepDt) * math.exp(-dSize * stepDt)
 	morphState.w = morphState.w + morphState.vw * stepDt
@@ -918,6 +918,7 @@ RunService.RenderStepped:Connect(function(dt)
 			InnerBody.Visible = false
 			PillLabelBtn.Visible = true
 			if mainSheen then mainSheen.Visible = false end
+			TM.bubblePop(MainFrame)
 		end
 	end
 end)
