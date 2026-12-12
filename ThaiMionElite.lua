@@ -937,6 +937,7 @@ local function syncProximitySoundBox()
 		end
 		snd.Looped = true
 		snd.Volume = 2.0
+		snd.RollOffMode = Enum.RollOffMode.InverseTapered
 		snd.RollOffMinDistance = 12
 		snd.RollOffMaxDistance = 95
 		if idChanged then
@@ -1056,36 +1057,6 @@ local function clearGroundReflectionEffects()
 end
 
 local function applyGroundReflectionAndBounce(bounceColor, bounceBrightness)
-	task.spawn(function()
-		local all = Workspace:GetDescendants()
-		local count = 0
-		for i = 1, #all do
-			if not activeThemePreset then
-				break
-			end
-			local inst = all[i]
-			if inst:IsA("BasePart") and inst.Anchored and inst.Transparency < 0.5 then
-				local isFlatGround = inst.Size.X >= 10 and inst.Size.Z >= 10 and inst.Size.Y <= 18
-				if isFlatGround and groundReflectionCache[inst] == nil then
-					groundReflectionCache[inst] = inst.Reflectance
-					local targetRef = 0.08
-					if inst.Material == Enum.Material.SmoothPlastic or inst.Material == Enum.Material.Concrete or inst.Material == Enum.Material.Slate or inst.Material == Enum.Material.Cobblestone or inst.Material == Enum.Material.Brick or inst.Material == Enum.Material.Pavement then
-						targetRef = 0.14
-					elseif inst.Material == Enum.Material.Metal or inst.Material == Enum.Material.DiamondPlate or inst.Material == Enum.Material.Marble or inst.Material == Enum.Material.Granite then
-						targetRef = 0.2
-					end
-					pcall(function()
-						inst.Reflectance = math.max(inst.Reflectance, targetRef)
-					end)
-				end
-			end
-			count += 1
-			if count % 350 == 0 then
-				task.wait()
-			end
-		end
-	end)
-
 	local char = LocalPlayer.Character
 	local root = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"))
 	if root then
@@ -1116,6 +1087,42 @@ local function applyGroundReflectionAndBounce(bounceColor, bounceBrightness)
 			groundBounceLight.Enabled = true
 		end)
 	end
+
+	task.spawn(function()
+		local okList, all = pcall(function()
+			return Workspace:GetDescendants()
+		end)
+		if not okList or not all then
+			return
+		end
+		local maxScan = math.min(#all, 2500)
+		local count = 0
+		for i = 1, maxScan do
+			if not activeThemePreset then
+				break
+			end
+			local inst = all[i]
+			if inst and inst.Parent and inst:IsA("BasePart") and inst.Anchored and inst.Transparency < 0.5 then
+				local isFlatGround = inst.Size.X >= 12 and inst.Size.Z >= 12 and inst.Size.Y <= 18
+				if isFlatGround and groundReflectionCache[inst] == nil then
+					groundReflectionCache[inst] = inst.Reflectance
+					local targetRef = 0.08
+					if inst.Material == Enum.Material.SmoothPlastic or inst.Material == Enum.Material.Concrete or inst.Material == Enum.Material.Slate or inst.Material == Enum.Material.Cobblestone or inst.Material == Enum.Material.Brick or inst.Material == Enum.Material.Pavement then
+						targetRef = 0.14
+					elseif inst.Material == Enum.Material.Metal or inst.Material == Enum.Material.DiamondPlate or inst.Material == Enum.Material.Marble or inst.Material == Enum.Material.Granite then
+						targetRef = 0.2
+					end
+					pcall(function()
+						inst.Reflectance = math.max(inst.Reflectance, targetRef)
+					end)
+				end
+			end
+			count += 1
+			if count % 250 == 0 then
+				task.wait()
+			end
+		end
+	end)
 end
 
 local function updateGroundBounceFollow()
@@ -1126,7 +1133,7 @@ local function updateGroundBounceFollow()
 	local root = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"))
 	if root and (not groundBounceAttachment or not groundBounceAttachment.Parent or not groundBounceAttachment:IsDescendantOf(root)) then
 		local col = Lighting.ColorShift_Bottom
-		local br = (activeThemePreset == "Night") and 0.35 or 0.55
+		local br = (activeThemePreset == "Night") and 0.35 or 0.52
 		applyGroundReflectionAndBounce(col, br)
 	end
 end
@@ -1245,7 +1252,6 @@ local function applyShaderTimePreset(presetName)
 			cc.Saturation = 0.12
 			cc.TintColor = Color3.fromRGB(255, 253, 249)
 
-			-- Threshold 1.65: bau troi & dat khong bi choi loa, chi den sang moi keo tia nhe
 			bloom.Intensity = 0.42
 			bloom.Size = 24
 			bloom.Threshold = 1.65
@@ -1338,7 +1344,6 @@ local function applyShaderTimePreset(presetName)
 			cc.Saturation = 0.1
 			cc.TintColor = Color3.fromRGB(224, 236, 255)
 
-			-- Ban dem den duong / neon se hoi choi va keo tia dep
 			bloom.Intensity = 0.55
 			bloom.Size = 28
 			bloom.Threshold = 1.35
@@ -1510,42 +1515,46 @@ local function startSmoothPlasticStrip()
 			end
 		end)
 
-		local all = Workspace:GetDescendants()
-		local step = 0
-		for _, obj in ipairs(all) do
-			if not fixLagEnabled then
-				break
-			end
-			if not isAnyPlayerCharacterDescendant(obj) then
-				if obj:IsA("SurfaceAppearance") then
-					pcall(function()
-						obj:Destroy()
-					end)
-				elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") or obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
-					pcall(function()
-						obj.Enabled = false
-					end)
-				elseif obj:IsA("Decal") or obj:IsA("Texture") then
-					pcall(function()
-						obj.Transparency = 1
-					end)
-				elseif obj:IsA("BasePart") then
-					pcall(function()
-						obj.Material = Enum.Material.SmoothPlastic
-						obj.CastShadow = false
-						if obj:IsA("MeshPart") then
-							obj.TextureID = ""
-						end
-					end)
-				elseif obj:IsA("SpecialMesh") then
-					pcall(function()
-						obj.TextureId = ""
-					end)
+		local okList, all = pcall(function()
+			return Workspace:GetDescendants()
+		end)
+		if okList and all then
+			local step = 0
+			for _, obj in ipairs(all) do
+				if not fixLagEnabled then
+					break
 				end
-			end
-			step += 1
-			if step % 180 == 0 then
-				task.wait()
+				if not isAnyPlayerCharacterDescendant(obj) then
+					if obj:IsA("SurfaceAppearance") then
+						pcall(function()
+							obj:Destroy()
+						end)
+					elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") or obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
+						pcall(function()
+							obj.Enabled = false
+						end)
+					elseif obj:IsA("Decal") or obj:IsA("Texture") then
+						pcall(function()
+							obj.Transparency = 1
+						end)
+					elseif obj:IsA("BasePart") then
+						pcall(function()
+							obj.Material = Enum.Material.SmoothPlastic
+							obj.CastShadow = false
+							if obj:IsA("MeshPart") then
+								obj.TextureID = ""
+							end
+						end)
+					elseif obj:IsA("SpecialMesh") then
+						pcall(function()
+							obj.TextureId = ""
+						end)
+					end
+				end
+				step += 1
+				if step % 180 == 0 then
+					task.wait()
+				end
 			end
 		end
 		plasticRunning = false
@@ -2135,17 +2144,20 @@ local function getBestTargetInFov()
 					local pt = Vector2.new(screenPos.X, screenPos.Y)
 					local d = (pt - center).Magnitude
 					if d <= bestDist then
+						local clearLine = true
 						if not wallbangEnabled then
 							local params = RaycastParams.new()
 							params.FilterType = Enum.RaycastFilterType.Exclude
 							params.FilterDescendantsInstances = { LocalPlayer.Character, plr.Character }
 							local hit = Workspace:Raycast(cam.CFrame.Position, head.Position - cam.CFrame.Position, params)
 							if hit then
-								continue
+								clearLine = false
 							end
 						end
-						bestDist = d
-						bestHead = head
+						if clearLine then
+							bestDist = d
+							bestHead = head
+						end
 					end
 				end
 			end
@@ -2215,8 +2227,14 @@ local function restorePulledParts()
 end
 
 task.spawn(function()
-	local all = Workspace:GetDescendants()
-	for i = 1, #all do
+	local okList, all = pcall(function()
+		return Workspace:GetDescendants()
+	end)
+	if not okList or not all then
+		return
+	end
+	local maxInit = math.min(#all, 3500)
+	for i = 1, maxInit do
 		trackPotentialGravityPart(all[i])
 		if i % 350 == 0 then
 			task.wait()
@@ -2246,8 +2264,16 @@ local fpsCounter = 0
 local fpsTimer = 0
 
 local function refreshAllUnanchoredParts()
-	for _, inst in ipairs(Workspace:GetDescendants()) do
-		if inst:IsA("BasePart") and not inst.Anchored and not unanchoredLookup[inst] and inst.Name ~= "Terrain" then
+	local okList, all = pcall(function()
+		return Workspace:GetDescendants()
+	end)
+	if not okList or not all then
+		return
+	end
+	local maxScan = math.min(#all, 3500)
+	for i = 1, maxScan do
+		local inst = all[i]
+		if inst and inst:IsA("BasePart") and not inst.Anchored and not unanchoredLookup[inst] and inst.Name ~= "Terrain" then
 			unanchoredLookup[inst] = true
 			table.insert(unanchoredParts, inst)
 		end
