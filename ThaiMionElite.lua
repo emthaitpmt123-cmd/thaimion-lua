@@ -749,6 +749,9 @@ local fakeFpsValue = 1000
 local noclipEnabled = false
 local aimHeadEnabled = false
 local aimFov = 140
+local cameraFovEnabled = false
+local cameraFovDegrees = 70
+local defaultCameraFov = 70
 local wallbangEnabled = false
 local espEnabled = false
 
@@ -773,6 +776,9 @@ local lastRetryClock = 0
 local activeThemePreset = nil
 local lockedClockTime = nil
 local lockedLatitude = nil
+local groundReflectionCache = {}
+local groundBounceLight = nil
+local groundBounceAttachment = nil
 
 local setters = {}
 local themeSetters = {}
@@ -1026,7 +1032,107 @@ local function getOrCreateShaderInstance(className, name)
 	return inst
 end
 
+local function clearGroundReflectionEffects()
+	if groundBounceLight then
+		pcall(function()
+			groundBounceLight:Destroy()
+		end)
+		groundBounceLight = nil
+	end
+	if groundBounceAttachment then
+		pcall(function()
+			groundBounceAttachment:Destroy()
+		end)
+		groundBounceAttachment = nil
+	end
+	for part, prevReflectance in pairs(groundReflectionCache) do
+		if part and part.Parent then
+			pcall(function()
+				part.Reflectance = prevReflectance
+			end)
+		end
+	end
+	groundReflectionCache = {}
+end
+
+local function applyGroundReflectionAndBounce(bounceColor, bounceBrightness)
+	task.spawn(function()
+		local all = Workspace:GetDescendants()
+		local count = 0
+		for i = 1, #all do
+			if not activeThemePreset then
+				break
+			end
+			local inst = all[i]
+			if inst:IsA("BasePart") and inst.Anchored and inst.Transparency < 0.5 then
+				local isFlatGround = inst.Size.X >= 10 and inst.Size.Z >= 10 and inst.Size.Y <= 18
+				if isFlatGround and groundReflectionCache[inst] == nil then
+					groundReflectionCache[inst] = inst.Reflectance
+					local targetRef = 0.08
+					if inst.Material == Enum.Material.SmoothPlastic or inst.Material == Enum.Material.Concrete or inst.Material == Enum.Material.Slate or inst.Material == Enum.Material.Cobblestone or inst.Material == Enum.Material.Brick or inst.Material == Enum.Material.Pavement then
+						targetRef = 0.14
+					elseif inst.Material == Enum.Material.Metal or inst.Material == Enum.Material.DiamondPlate or inst.Material == Enum.Material.Marble or inst.Material == Enum.Material.Granite then
+						targetRef = 0.2
+					end
+					pcall(function()
+						inst.Reflectance = math.max(inst.Reflectance, targetRef)
+					end)
+				end
+			end
+			count += 1
+			if count % 350 == 0 then
+				task.wait()
+			end
+		end
+	end)
+
+	local char = LocalPlayer.Character
+	local root = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"))
+	if root then
+		if not groundBounceAttachment or not groundBounceAttachment.Parent or not groundBounceAttachment:IsDescendantOf(root) then
+			if groundBounceAttachment then
+				pcall(function() groundBounceAttachment:Destroy() end)
+			end
+			local att = Instance.new("Attachment")
+			att.Name = "TM_GroundBounce_Att"
+			att.Position = Vector3.new(0, -2.2, 0)
+			att.Parent = root
+			groundBounceAttachment = att
+		end
+		if not groundBounceLight or not groundBounceLight.Parent or not groundBounceLight:IsDescendantOf(groundBounceAttachment) then
+			if groundBounceLight then
+				pcall(function() groundBounceLight:Destroy() end)
+			end
+			local pt = Instance.new("PointLight")
+			pt.Name = "TM_GroundBounce_Light"
+			pt.Range = 22
+			pt.Shadows = false
+			pt.Parent = groundBounceAttachment
+			groundBounceLight = pt
+		end
+		pcall(function()
+			groundBounceLight.Color = bounceColor
+			groundBounceLight.Brightness = bounceBrightness
+			groundBounceLight.Enabled = true
+		end)
+	end
+end
+
+local function updateGroundBounceFollow()
+	if not activeThemePreset then
+		return
+	end
+	local char = LocalPlayer.Character
+	local root = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"))
+	if root and (not groundBounceAttachment or not groundBounceAttachment.Parent or not groundBounceAttachment:IsDescendantOf(root)) then
+		local col = Lighting.ColorShift_Bottom
+		local br = (activeThemePreset == "Night") and 0.35 or 0.55
+		applyGroundReflectionAndBounce(col, br)
+	end
+end
+
 local function removeCustomShaders()
+	clearGroundReflectionEffects()
 	for _, n in ipairs({
 		"TM_Shader_Sky",
 		"TM_Shader_Atmosphere",
@@ -1108,224 +1214,236 @@ local function applyShaderTimePreset(presetName)
 		Lighting.EnvironmentDiffuseScale = 1.0
 
 		if presetName == "Daytime" then
-			lockedClockTime = 12.5
+			lockedClockTime = 10.2
 			lockedLatitude = 16
 			Lighting.ClockTime = lockedClockTime
 			Lighting.GeographicLatitude = lockedLatitude
-			Lighting.Brightness = 4.2
-			Lighting.ExposureCompensation = 0.24
-			Lighting.ShadowSoftness = 0.14
-			Lighting.Ambient = Color3.fromRGB(135, 152, 178)
-			Lighting.OutdoorAmbient = Color3.fromRGB(192, 218, 248)
-			Lighting.ColorShift_Top = Color3.fromRGB(255, 252, 238)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(142, 180, 226)
-			Lighting.FogColor = Color3.fromRGB(194, 226, 255)
-			Lighting.FogStart = 280
-			Lighting.FogEnd = 10000
+			Lighting.Brightness = 2.45
+			Lighting.ExposureCompensation = 0.04
+			Lighting.ShadowSoftness = 0.22
+			Lighting.Ambient = Color3.fromRGB(118, 132, 152)
+			Lighting.OutdoorAmbient = Color3.fromRGB(168, 192, 222)
+			Lighting.ColorShift_Top = Color3.fromRGB(255, 248, 236)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(178, 206, 238)
+			Lighting.FogColor = Color3.fromRGB(186, 214, 244)
+			Lighting.FogStart = 320
+			Lighting.FogEnd = 12000
 
-			sky.SunAngularSize = 30
+			sky.SunAngularSize = 22
 			sky.MoonAngularSize = 11
 			sky.StarCount = 0
 
-			atmo.Density = 0.16
-			atmo.Offset = 0.24
-			atmo.Color = Color3.fromRGB(202, 232, 255)
-			atmo.Decay = Color3.fromRGB(108, 170, 242)
-			atmo.Glare = 0.65
-			atmo.Haze = 0.75
+			atmo.Density = 0.21
+			atmo.Offset = 0.25
+			atmo.Color = Color3.fromRGB(194, 222, 248)
+			atmo.Decay = Color3.fromRGB(112, 166, 228)
+			atmo.Glare = 0.28
+			atmo.Haze = 0.65
 
-			cc.Brightness = 0.05
-			cc.Contrast = 0.34
-			cc.Saturation = 0.28
-			cc.TintColor = Color3.fromRGB(255, 254, 248)
+			cc.Brightness = 0.0
+			cc.Contrast = 0.14
+			cc.Saturation = 0.12
+			cc.TintColor = Color3.fromRGB(255, 253, 249)
 
-			bloom.Intensity = 0.78
-			bloom.Size = 28
-			bloom.Threshold = 1.0
+			-- Threshold 1.65: bau troi & dat khong bi choi loa, chi den sang moi keo tia nhe
+			bloom.Intensity = 0.42
+			bloom.Size = 24
+			bloom.Threshold = 1.65
 
-			sunRays.Intensity = 0.42
-			sunRays.Spread = 0.88
+			sunRays.Intensity = 0.16
+			sunRays.Spread = 0.78
 
-			dof.FarIntensity = 0.08
-			dof.FocusDistance = 170
-			dof.InFocusRadius = 95
+			dof.FarIntensity = 0.06
+			dof.FocusDistance = 180
+			dof.InFocusRadius = 110
 			dof.NearIntensity = 0
 
+			applyGroundReflectionAndBounce(Color3.fromRGB(190, 216, 245), 0.52)
+
 		elseif presetName == "Sunset" then
-			lockedClockTime = 17.95
+			lockedClockTime = 17.75
 			lockedLatitude = 22
 			Lighting.ClockTime = lockedClockTime
 			Lighting.GeographicLatitude = lockedLatitude
-			Lighting.Brightness = 3.5
-			Lighting.ExposureCompensation = 0.16
-			Lighting.ShadowSoftness = 0.28
-			Lighting.Ambient = Color3.fromRGB(136, 86, 72)
-			Lighting.OutdoorAmbient = Color3.fromRGB(228, 132, 74)
-			Lighting.ColorShift_Top = Color3.fromRGB(255, 164, 78)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(98, 54, 86)
-			Lighting.FogColor = Color3.fromRGB(250, 142, 76)
-			Lighting.FogStart = 95
-			Lighting.FogEnd = 4600
+			Lighting.Brightness = 2.2
+			Lighting.ExposureCompensation = 0.02
+			Lighting.ShadowSoftness = 0.34
+			Lighting.Ambient = Color3.fromRGB(114, 82, 74)
+			Lighting.OutdoorAmbient = Color3.fromRGB(196, 128, 86)
+			Lighting.ColorShift_Top = Color3.fromRGB(252, 174, 108)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(182, 118, 88)
+			Lighting.FogColor = Color3.fromRGB(224, 146, 98)
+			Lighting.FogStart = 140
+			Lighting.FogEnd = 6500
 
-			sky.SunAngularSize = 36
+			sky.SunAngularSize = 26
 			sky.MoonAngularSize = 11
-			sky.StarCount = 500
+			sky.StarCount = 400
 
-			atmo.Density = 0.26
-			atmo.Offset = 0.34
-			atmo.Color = Color3.fromRGB(255, 160, 86)
-			atmo.Decay = Color3.fromRGB(224, 78, 42)
-			atmo.Glare = 0.78
-			atmo.Haze = 1.45
+			atmo.Density = 0.27
+			atmo.Offset = 0.3
+			atmo.Color = Color3.fromRGB(238, 162, 108)
+			atmo.Decay = Color3.fromRGB(188, 92, 62)
+			atmo.Glare = 0.35
+			atmo.Haze = 1.1
 
-			cc.Brightness = 0.04
-			cc.Contrast = 0.36
-			cc.Saturation = 0.38
-			cc.TintColor = Color3.fromRGB(255, 212, 174)
+			cc.Brightness = 0.0
+			cc.Contrast = 0.16
+			cc.Saturation = 0.18
+			cc.TintColor = Color3.fromRGB(255, 228, 204)
 
-			bloom.Intensity = 0.88
-			bloom.Size = 32
-			bloom.Threshold = 0.95
+			bloom.Intensity = 0.46
+			bloom.Size = 26
+			bloom.Threshold = 1.6
 
-			sunRays.Intensity = 0.52
-			sunRays.Spread = 0.96
+			sunRays.Intensity = 0.22
+			sunRays.Spread = 0.82
 
-			dof.FarIntensity = 0.12
-			dof.FocusDistance = 140
-			dof.InFocusRadius = 80
+			dof.FarIntensity = 0.08
+			dof.FocusDistance = 160
+			dof.InFocusRadius = 95
 			dof.NearIntensity = 0
+
+			applyGroundReflectionAndBounce(Color3.fromRGB(218, 146, 98), 0.55)
 
 		elseif presetName == "Night" then
 			lockedClockTime = 0.5
 			lockedLatitude = 26
 			Lighting.ClockTime = lockedClockTime
 			Lighting.GeographicLatitude = lockedLatitude
-			Lighting.Brightness = 1.65
-			Lighting.ExposureCompensation = 0.12
-			Lighting.ShadowSoftness = 0.35
-			Lighting.Ambient = Color3.fromRGB(58, 76, 118)
-			Lighting.OutdoorAmbient = Color3.fromRGB(84, 110, 162)
-			Lighting.ColorShift_Top = Color3.fromRGB(130, 170, 240)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(28, 40, 72)
-			Lighting.FogColor = Color3.fromRGB(18, 28, 52)
-			Lighting.FogStart = 60
-			Lighting.FogEnd = 2800
+			Lighting.Brightness = 1.15
+			Lighting.ExposureCompensation = 0.04
+			Lighting.ShadowSoftness = 0.4
+			Lighting.Ambient = Color3.fromRGB(46, 62, 94)
+			Lighting.OutdoorAmbient = Color3.fromRGB(68, 92, 134)
+			Lighting.ColorShift_Top = Color3.fromRGB(116, 152, 212)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(72, 98, 142)
+			Lighting.FogColor = Color3.fromRGB(18, 26, 46)
+			Lighting.FogStart = 90
+			Lighting.FogEnd = 4200
 
 			sky.SunAngularSize = 14
-			sky.MoonAngularSize = 20
-			sky.StarCount = 5000
+			sky.MoonAngularSize = 18
+			sky.StarCount = 4500
 
-			atmo.Density = 0.3
-			atmo.Offset = 0.22
-			atmo.Color = Color3.fromRGB(46, 72, 128)
-			atmo.Decay = Color3.fromRGB(14, 24, 50)
-			atmo.Glare = 0.34
-			atmo.Haze = 1.3
+			atmo.Density = 0.28
+			atmo.Offset = 0.2
+			atmo.Color = Color3.fromRGB(42, 66, 114)
+			atmo.Decay = Color3.fromRGB(16, 26, 52)
+			atmo.Glare = 0.18
+			atmo.Haze = 0.95
 
-			cc.Brightness = 0.04
-			cc.Contrast = 0.32
-			cc.Saturation = 0.22
-			cc.TintColor = Color3.fromRGB(210, 230, 255)
+			cc.Brightness = 0.01
+			cc.Contrast = 0.15
+			cc.Saturation = 0.1
+			cc.TintColor = Color3.fromRGB(224, 236, 255)
 
-			bloom.Intensity = 0.85
-			bloom.Size = 30
-			bloom.Threshold = 0.85
+			-- Ban dem den duong / neon se hoi choi va keo tia dep
+			bloom.Intensity = 0.55
+			bloom.Size = 28
+			bloom.Threshold = 1.35
 
-			sunRays.Intensity = 0.2
-			sunRays.Spread = 0.72
+			sunRays.Intensity = 0.1
+			sunRays.Spread = 0.7
 
-			dof.FarIntensity = 0.1
-			dof.FocusDistance = 150
-			dof.InFocusRadius = 85
+			dof.FarIntensity = 0.08
+			dof.FocusDistance = 160
+			dof.InFocusRadius = 95
 			dof.NearIntensity = 0
 
+			applyGroundReflectionAndBounce(Color3.fromRGB(88, 118, 168), 0.36)
+
 		elseif presetName == "Cloudy" then
-			lockedClockTime = 15.3
+			lockedClockTime = 14.8
 			lockedLatitude = 30
 			Lighting.ClockTime = lockedClockTime
 			Lighting.GeographicLatitude = lockedLatitude
-			Lighting.Brightness = 2.6
-			Lighting.ExposureCompensation = 0.1
-			Lighting.ShadowSoftness = 0.55
-			Lighting.Ambient = Color3.fromRGB(128, 140, 158)
-			Lighting.OutdoorAmbient = Color3.fromRGB(176, 192, 214)
-			Lighting.ColorShift_Top = Color3.fromRGB(228, 238, 252)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(126, 144, 168)
-			Lighting.FogColor = Color3.fromRGB(188, 204, 224)
-			Lighting.FogStart = 75
-			Lighting.FogEnd = 3600
+			Lighting.Brightness = 1.85
+			Lighting.ExposureCompensation = 0.02
+			Lighting.ShadowSoftness = 0.65
+			Lighting.Ambient = Color3.fromRGB(116, 126, 140)
+			Lighting.OutdoorAmbient = Color3.fromRGB(156, 170, 188)
+			Lighting.ColorShift_Top = Color3.fromRGB(214, 224, 238)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(164, 178, 196)
+			Lighting.FogColor = Color3.fromRGB(176, 190, 208)
+			Lighting.FogStart = 110
+			Lighting.FogEnd = 4800
 
-			sky.SunAngularSize = 20
+			sky.SunAngularSize = 18
 			sky.MoonAngularSize = 11
 			sky.StarCount = 0
 
-			atmo.Density = 0.34
-			atmo.Offset = 0.34
-			atmo.Color = Color3.fromRGB(196, 214, 236)
-			atmo.Decay = Color3.fromRGB(128, 150, 178)
-			atmo.Glare = 0.32
-			atmo.Haze = 1.85
+			atmo.Density = 0.32
+			atmo.Offset = 0.3
+			atmo.Color = Color3.fromRGB(186, 202, 222)
+			atmo.Decay = Color3.fromRGB(122, 140, 164)
+			atmo.Glare = 0.15
+			atmo.Haze = 1.45
 
-			cc.Brightness = 0.03
-			cc.Contrast = 0.28
-			cc.Saturation = 0.16
-			cc.TintColor = Color3.fromRGB(236, 244, 255)
+			cc.Brightness = 0.0
+			cc.Contrast = 0.12
+			cc.Saturation = 0.06
+			cc.TintColor = Color3.fromRGB(242, 246, 252)
 
-			bloom.Intensity = 0.52
-			bloom.Size = 26
-			bloom.Threshold = 1.1
+			bloom.Intensity = 0.38
+			bloom.Size = 24
+			bloom.Threshold = 1.6
 
-			sunRays.Intensity = 0.22
-			sunRays.Spread = 0.8
+			sunRays.Intensity = 0.08
+			sunRays.Spread = 0.72
 
-			dof.FarIntensity = 0.12
-			dof.FocusDistance = 130
-			dof.InFocusRadius = 75
+			dof.FarIntensity = 0.08
+			dof.FocusDistance = 150
+			dof.InFocusRadius = 90
 			dof.NearIntensity = 0
 
+			applyGroundReflectionAndBounce(Color3.fromRGB(174, 188, 206), 0.45)
+
 		elseif presetName == "Shore" then
-			lockedClockTime = 8.65
+			lockedClockTime = 8.8
 			lockedLatitude = 15
 			Lighting.ClockTime = lockedClockTime
 			Lighting.GeographicLatitude = lockedLatitude
-			Lighting.Brightness = 3.65
-			Lighting.ExposureCompensation = 0.2
-			Lighting.ShadowSoftness = 0.2
-			Lighting.Ambient = Color3.fromRGB(122, 156, 178)
-			Lighting.OutdoorAmbient = Color3.fromRGB(178, 224, 244)
-			Lighting.ColorShift_Top = Color3.fromRGB(246, 252, 255)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(106, 186, 218)
-			Lighting.FogColor = Color3.fromRGB(180, 232, 250)
-			Lighting.FogStart = 200
-			Lighting.FogEnd = 8500
+			Lighting.Brightness = 2.3
+			Lighting.ExposureCompensation = 0.04
+			Lighting.ShadowSoftness = 0.24
+			Lighting.Ambient = Color3.fromRGB(112, 142, 162)
+			Lighting.OutdoorAmbient = Color3.fromRGB(158, 202, 224)
+			Lighting.ColorShift_Top = Color3.fromRGB(244, 250, 255)
+			Lighting.ColorShift_Bottom = Color3.fromRGB(148, 204, 228)
+			Lighting.FogColor = Color3.fromRGB(172, 218, 238)
+			Lighting.FogStart = 240
+			Lighting.FogEnd = 10000
 
-			sky.SunAngularSize = 28
+			sky.SunAngularSize = 22
 			sky.MoonAngularSize = 11
 			sky.StarCount = 0
 
-			atmo.Density = 0.18
+			atmo.Density = 0.2
 			atmo.Offset = 0.22
-			atmo.Color = Color3.fromRGB(188, 236, 255)
-			atmo.Decay = Color3.fromRGB(94, 178, 222)
-			atmo.Glare = 0.55
-			atmo.Haze = 0.9
+			atmo.Color = Color3.fromRGB(180, 224, 246)
+			atmo.Decay = Color3.fromRGB(98, 170, 212)
+			atmo.Glare = 0.26
+			atmo.Haze = 0.72
 
-			cc.Brightness = 0.04
-			cc.Contrast = 0.32
-			cc.Saturation = 0.32
-			cc.TintColor = Color3.fromRGB(244, 254, 255)
+			cc.Brightness = 0.0
+			cc.Contrast = 0.14
+			cc.Saturation = 0.16
+			cc.TintColor = Color3.fromRGB(248, 253, 255)
 
-			bloom.Intensity = 0.72
-			bloom.Size = 28
-			bloom.Threshold = 1.02
+			bloom.Intensity = 0.42
+			bloom.Size = 24
+			bloom.Threshold = 1.65
 
-			sunRays.Intensity = 0.36
-			sunRays.Spread = 0.86
+			sunRays.Intensity = 0.15
+			sunRays.Spread = 0.76
 
-			dof.FarIntensity = 0.08
-			dof.FocusDistance = 170
-			dof.InFocusRadius = 95
+			dof.FarIntensity = 0.06
+			dof.FocusDistance = 180
+			dof.InFocusRadius = 110
 			dof.NearIntensity = 0
+
+			applyGroundReflectionAndBounce(Color3.fromRGB(156, 212, 236), 0.52)
 		end
 	end)
 end
@@ -1826,6 +1944,29 @@ makeSliderCard(pages.Aim, "Aim FOV Radius", 40, 350, aimFov, " px", function(v)
 	fovRingFrame.Size = UDim2.new(0, aimFov * 2, 0, aimFov * 2)
 end)
 
+local _, setCameraFov = makeToggleRow(pages.Aim, "Custom Camera FOV", false, function(on)
+	cameraFovEnabled = on
+	local cam = Workspace.CurrentCamera
+	if cam then
+		if on then
+			cam.FieldOfView = cameraFovDegrees
+		else
+			cam.FieldOfView = defaultCameraFov
+		end
+	end
+end)
+setters.cameraFov = setCameraFov
+
+makeSliderCard(pages.Aim, "Camera FOV (View Angle)", 30, 120, cameraFovDegrees, "°", function(v)
+	cameraFovDegrees = v
+	if cameraFovEnabled then
+		local cam = Workspace.CurrentCamera
+		if cam then
+			cam.FieldOfView = cameraFovDegrees
+		end
+	end
+end)
+
 local _, setWallbang = makeToggleRow(pages.Aim, "Wallbang", false, function(on)
 	wallbangEnabled = on
 end)
@@ -1899,6 +2040,10 @@ resetBtn.Activated:Connect(function()
 	end
 	stopProximitySoundBox()
 	applyShaderTimePreset(nil)
+	local cam = Workspace.CurrentCamera
+	if cam then
+		cam.FieldOfView = defaultCameraFov
+	end
 	local char = LocalPlayer.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if hum then
@@ -2190,6 +2335,10 @@ RunService.Heartbeat:Connect(function(dt)
 		end)
 	end
 
+	if activeThemePreset then
+		updateGroundBounceFollow()
+	end
+
 	if soundBoxEnabled then
 		syncProximitySoundBox()
 	end
@@ -2397,6 +2546,16 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 
 	local cam = Workspace.CurrentCamera
+	if cam then
+		if cameraFovEnabled then
+			if math.abs(cam.FieldOfView - cameraFovDegrees) > 0.05 then
+				cam.FieldOfView = cameraFovDegrees
+			end
+		else
+			defaultCameraFov = cam.FieldOfView
+		end
+	end
+
 	local center = cam and Vector2.new(cam.ViewportSize.X * 0.5, cam.ViewportSize.Y * 0.5) or Vector2.zero
 
 	fovRingFrame.Visible = aimHeadEnabled
@@ -2475,6 +2634,10 @@ CloseBtn.Activated:Connect(function()
 	stopProximitySoundBox()
 	restorePulledParts()
 	restoreOriginalLighting()
+	local cam = Workspace.CurrentCamera
+	if cam then
+		cam.FieldOfView = defaultCameraFov
+	end
 	if FloatingTPGui then
 		pcall(function() FloatingTPGui:Destroy() end)
 	end
