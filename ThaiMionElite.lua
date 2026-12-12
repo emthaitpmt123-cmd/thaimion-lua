@@ -71,13 +71,14 @@ for _, name in ipairs({
 		end)
 	end
 end
+local RunService = TM.Services.RunService
+local TweenService = TM.Services.TweenService
+local Workspace = TM.Services.Workspace
 
 local springItems = {}
 
 function TM.triggerSpring(target, startScale, stiffness, damping)
-	if not target or not target.Parent then
-		return
-	end
+	if not target or not target.Parent then return end
 	local sc = target:FindFirstChildOfClass("UIScale")
 	if not sc then
 		sc = Instance.new("UIScale")
@@ -116,9 +117,7 @@ end)
 
 function TM.addCorner(inst, radius)
 	local old = inst:FindFirstChildOfClass("UICorner")
-	if old then
-		old:Destroy()
-	end
+	if old then old:Destroy() end
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, radius or 999)
 	c.Parent = inst
@@ -127,9 +126,7 @@ end
 
 function TM.addStroke(inst, color, thickness, transparency)
 	local old = inst:FindFirstChildOfClass("UIStroke")
-	if old then
-		old:Destroy()
-	end
+	if old then old:Destroy() end
 	local s = Instance.new("UIStroke")
 	s.Color = color or TM.THEME.StrokeGlass
 	s.Thickness = thickness or 1.25
@@ -140,13 +137,9 @@ function TM.addStroke(inst, color, thickness, transparency)
 end
 
 function TM.addGlassSheen(inst, cornerRadius)
-	if not inst or not inst.Parent then
-		return
-	end
+	if not inst or not inst.Parent then return end
 	local old = inst:FindFirstChild("TM_GlassSheen")
-	if old then
-		old:Destroy()
-	end
+	if old then old:Destroy() end
 	local sheen = Instance.new("Frame")
 	sheen.Name = "TM_GlassSheen"
 	sheen.Size = UDim2.new(1, 0, 0.52, 0)
@@ -186,12 +179,7 @@ function TM.clampPositionToScreen(target, xOffset, yOffset)
 	local h = math.max(24, target.AbsoluteSize.Y)
 	local maxX = math.max(0, vp.X - math.min(w, 64))
 	local maxY = math.max(0, vp.Y - math.min(h, 38))
-	return UDim2.new(
-		0,
-		math.floor(math.clamp(xOffset, 0, maxX) + 0.5),
-		0,
-		math.floor(math.clamp(yOffset, 0, maxY) + 0.5)
-	)
+	return UDim2.new(0, math.floor(math.clamp(xOffset, 0, maxX) + 0.5), 0, math.floor(math.clamp(yOffset, 0, maxY) + 0.5))
 end
 
 function TM.attachFreeDrag(handle, target, onTapCallback, isDragAllowedFn)
@@ -211,16 +199,11 @@ function TM.attachFreeDrag(handle, target, onTapCallback, isDragAllowedFn)
 	end
 
 	handle.InputBegan:Connect(function(input)
-		if activeInput ~= nil or not TM.isPointerStart(input) then
-			return
-		end
+		if activeInput ~= nil or not TM.isPointerStart(input) then return end
 		if isDragAllowedFn and not isDragAllowedFn() then
-			if onTapCallback then
-				task.defer(onTapCallback)
-			end
+			if onTapCallback then task.defer(onTapCallback) end
 			return
 		end
-
 		activeInput = input
 		startPos = Vector2.new(input.Position.X, input.Position.Y)
 		if target.Position.X.Scale == 0 and target.Position.Y.Scale == 0 then
@@ -238,27 +221,21 @@ function TM.attachFreeDrag(handle, target, onTapCallback, isDragAllowedFn)
 				local cur = Vector2.new(input.Position.X, input.Position.Y)
 				local dx = cur.X - startPos.X
 				local dy = cur.Y - startPos.Y
-				if math.abs(dx) > 4 or math.abs(dy) > 4 then
-					dragged = true
-				end
+				if math.abs(dx) > 4 or math.abs(dy) > 4 then dragged = true end
 				if dragged then
 					target.Position = TM.clampPositionToScreen(target, baseX + dx, baseY + dy)
 				end
 			elseif input.UserInputState == Enum.UserInputState.End or input.UserInputState == Enum.UserInputState.Cancel then
 				local wasTap = not dragged
 				cleanup()
-				if wasTap and onTapCallback then
-					onTapCallback()
-				end
+				if wasTap and onTapCallback then onTapCallback() end
 			end
 		end)
 
 		endedConn = input.Ended:Connect(function()
 			local wasTap = not dragged
 			cleanup()
-			if wasTap and onTapCallback then
-				onTapCallback()
-			end
+			if wasTap and onTapCallback then onTapCallback() end
 		end)
 	end)
 end
@@ -266,18 +243,40 @@ end
 function TM.getParentScrollPage(inst)
 	local cur = inst.Parent
 	while cur do
-		if cur:IsA("ScrollingFrame") then
-			return cur
-		end
+		if cur:IsA("ScrollingFrame") then return cur end
 		cur = cur.Parent
 	end
 	return nil
 end
+local T = TM.THEME
+local TweenService = TM.Services.TweenService
+
+function TM.makeNoteCard(parent, noteText)
+	local card = Instance.new("Frame")
+	card.Size = UDim2.new(1, -2, 0, 28)
+	card.BackgroundColor3 = Color3.fromRGB(228, 240, 255)
+	card.BackgroundTransparency = 0.45
+	card.BorderSizePixel = 0
+	card.Parent = parent
+	TM.addCorner(card, 999)
+	TM.addStroke(card, T.StrokeGlass, 1, 0.38)
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, -20, 1, 0)
+	lbl.Position = UDim2.new(0, 12, 0, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = tostring(noteText or "")
+	lbl.TextColor3 = T.TextMuted
+	lbl.TextSize = 10.5
+	lbl.Font = Enum.Font.GothamMedium
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.TextTruncate = Enum.TextTruncate.AtEnd
+	lbl.Parent = card
+	return card
+end
 
 function TM.makeToggleRow(parent, labelPrefix, initialState, onToggle)
-	local T = TM.THEME
 	local state = initialState and true or false
-
 	local row = Instance.new("TextButton")
 	row.Size = UDim2.new(1, -2, 0, 38)
 	row.BackgroundColor3 = T.GlassRow
@@ -332,12 +331,8 @@ function TM.makeToggleRow(parent, labelPrefix, initialState, onToggle)
 		local targetKnobPos = state and UDim2.new(1, -19, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
 		local targetPillCol = state and T.AccentBlue or T.GlassPillOff
 		if animate then
-			TweenService:Create(knob, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-				Position = targetKnobPos,
-			}):Play()
-			TweenService:Create(pill, TweenInfo.new(0.22, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
-				BackgroundColor3 = targetPillCol,
-			}):Play()
+			TweenService:Create(knob, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = targetKnobPos }):Play()
+			TweenService:Create(pill, TweenInfo.new(0.22, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { BackgroundColor3 = targetPillCol }):Play()
 			TM.bubblePop(row)
 		else
 			knob.Position = targetKnobPos
@@ -349,24 +344,18 @@ function TM.makeToggleRow(parent, labelPrefix, initialState, onToggle)
 	row.Activated:Connect(function()
 		state = not state
 		refresh(true)
-		if onToggle then
-			onToggle(state)
-		end
+		if onToggle then onToggle(state) end
 	end)
 
 	return row, function(val)
 		state = val and true or false
 		refresh(false)
-		if onToggle then
-			onToggle(state)
-		end
+		if onToggle then onToggle(state) end
 	end
 end
 
 function TM.makeSliderCard(parent, titlePrefix, minVal, maxVal, defaultVal, unitSuffix, onChanged)
-	local T = TM.THEME
 	local currentVal = math.clamp(defaultVal, minVal, maxVal)
-
 	local card = Instance.new("Frame")
 	card.Size = UDim2.new(1, -2, 0, 44)
 	card.BackgroundColor3 = T.GlassRow
@@ -437,15 +426,11 @@ function TM.makeSliderCard(parent, titlePrefix, minVal, maxVal, defaultVal, unit
 	TM.addCorner(knob, 999)
 	TM.addStroke(knob, T.AccentBlue, 1.5, 0.1)
 
-	local activeInput = nil
-	local changedConn = nil
-	local endedConn = nil
+	local activeInput, changedConn, endedConn
 	local parentScroll = TM.getParentScrollPage(card)
 
 	local function setSliderByX(posX)
-		local absPos = track.AbsolutePosition.X
-		local absSize = math.max(1, track.AbsoluteSize.X)
-		local r = math.clamp((posX - absPos) / absSize, 0, 1)
+		local r = math.clamp((posX - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
 		local nextVal = math.floor(minVal + r * (maxVal - minVal) + 0.5)
 		local newRatio = (nextVal - minVal) / math.max(1, (maxVal - minVal))
 		fill.Size = UDim2.new(newRatio, 0, 1, 0)
@@ -453,9 +438,7 @@ function TM.makeSliderCard(parent, titlePrefix, minVal, maxVal, defaultVal, unit
 		valLbl.Text = tostring(nextVal) .. (unitSuffix or "")
 		if nextVal ~= currentVal then
 			currentVal = nextVal
-			if onChanged then
-				onChanged(currentVal)
-			end
+			if onChanged then onChanged(currentVal) end
 		end
 	end
 
@@ -463,21 +446,14 @@ function TM.makeSliderCard(parent, titlePrefix, minVal, maxVal, defaultVal, unit
 		if changedConn then changedConn:Disconnect() changedConn = nil end
 		if endedConn then endedConn:Disconnect() endedConn = nil end
 		activeInput = nil
-		if parentScroll then
-			parentScroll.ScrollingEnabled = true
-		end
+		if parentScroll then parentScroll.ScrollingEnabled = true end
 	end
 
 	hitBox.InputBegan:Connect(function(input)
-		if activeInput ~= nil or not TM.isPointerStart(input) then
-			return
-		end
+		if activeInput ~= nil or not TM.isPointerStart(input) then return end
 		activeInput = input
-		if parentScroll then
-			parentScroll.ScrollingEnabled = false
-		end
+		if parentScroll then parentScroll.ScrollingEnabled = false end
 		setSliderByX(input.Position.X)
-
 		changedConn = input.Changed:Connect(function()
 			if input ~= activeInput then return end
 			if input.UserInputState == Enum.UserInputState.Change then
@@ -487,7 +463,6 @@ function TM.makeSliderCard(parent, titlePrefix, minVal, maxVal, defaultVal, unit
 				finishSlide()
 			end
 		end)
-
 		endedConn = input.Ended:Connect(function()
 			setSliderByX(input.Position.X)
 			finishSlide()
@@ -496,9 +471,7 @@ function TM.makeSliderCard(parent, titlePrefix, minVal, maxVal, defaultVal, unit
 end
 
 function TM.makeNumberInputCard(parent, titlePrefix, minVal, maxVal, defaultVal, suffixText, onChanged)
-	local T = TM.THEME
 	local currentVal = math.clamp(defaultVal, minVal, maxVal)
-
 	local card = Instance.new("Frame")
 	card.Size = UDim2.new(1, -2, 0, 38)
 	card.BackgroundColor3 = T.GlassRow
@@ -536,31 +509,23 @@ function TM.makeNumberInputCard(parent, titlePrefix, minVal, maxVal, defaultVal,
 	TM.addCorner(box, 999)
 	TM.addStroke(box, T.AccentBlue, 1.15, 0.2)
 
-	local function commitValue()
+	box.FocusLost:Connect(function()
 		local rawDigits = string.match(box.Text or "", "%d+")
-		local num = tonumber(rawDigits) or currentVal
-		num = math.clamp(math.floor(num + 0.5), minVal, maxVal)
+		local num = math.clamp(math.floor((tonumber(rawDigits) or currentVal) + 0.5), minVal, maxVal)
 		currentVal = num
 		box.Text = tostring(currentVal) .. (suffixText or "")
-		if onChanged then
-			onChanged(currentVal)
-		end
-	end
+		if onChanged then onChanged(currentVal) end
+	end)
 
-	box.FocusLost:Connect(commitValue)
 	return box, function(val)
 		currentVal = math.clamp(math.floor(tonumber(val) or defaultVal), minVal, maxVal)
 		box.Text = tostring(currentVal) .. (suffixText or "")
-		if onChanged then
-			onChanged(currentVal)
-		end
+		if onChanged then onChanged(currentVal) end
 	end
 end
 
 function TM.makeTextInputCard(parent, titlePrefix, defaultText, placeholderText, onChanged)
-	local T = TM.THEME
 	local currentStr = tostring(defaultText or "")
-
 	local card = Instance.new("Frame")
 	card.Size = UDim2.new(1, -2, 0, 38)
 	card.BackgroundColor3 = T.GlassRow
@@ -602,11 +567,8 @@ function TM.makeTextInputCard(parent, titlePrefix, defaultText, placeholderText,
 
 	box.FocusLost:Connect(function()
 		currentStr = tostring(box.Text or "")
-		if onChanged then
-			onChanged(currentStr)
-		end
+		if onChanged then onChanged(currentStr) end
 	end)
-
 	return box
 end
 local T = TM.THEME
@@ -641,7 +603,6 @@ StatsGui.Parent = TM.PGui
 TM.StatsGui = StatsGui
 
 local PILL_Y = 14
-local TOP_PILL_POS = UDim2.new(0.5, 0, 0, PILL_Y)
 local TOP_PILL_SIZE = UDim2.new(0, 104, 0, 28)
 local FULL_SIZE = UDim2.new(0, 504, 0, 326)
 
@@ -724,15 +685,11 @@ function TM.showSuccessBanner(titleText, subText)
 	subLbl.TextXAlignment = Enum.TextXAlignment.Left
 	subLbl.Parent = banner
 
-	local slideIn = TweenService:Create(banner, TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-		Position = UDim2.new(0.5, 0, 0, 46),
-	})
+	local slideIn = TweenService:Create(banner, TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0, 46) })
 	slideIn:Play()
 	slideIn.Completed:Wait()
 	task.wait(1.65)
-	local slideOut = TweenService:Create(banner, TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
-		Position = UDim2.new(0.5, 0, 0, -70),
-	})
+	local slideOut = TweenService:Create(banner, TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.In), { Position = UDim2.new(0.5, 0, 0, -70) })
 	slideOut:Play()
 	slideOut.Completed:Wait()
 	banner:Destroy()
@@ -766,23 +723,12 @@ local hasCustomDragPos = false
 local savedOpenPos = UDim2.new(0, getCenterX(), 0, 52)
 
 local morphState = {
-	active = false,
-	opening = false,
-	w = TOP_PILL_SIZE.X.Offset,
-	h = TOP_PILL_SIZE.Y.Offset,
-	vw = 0,
-	vh = 0,
-	x = getCenterX(),
-	y = PILL_Y,
-	vx = 0,
-	vy = 0,
-	r = 999,
-	vr = 0,
-	targetW = TOP_PILL_SIZE.X.Offset,
-	targetH = TOP_PILL_SIZE.Y.Offset,
-	targetX = getCenterX(),
-	targetY = PILL_Y,
-	targetR = 999,
+	active = false, opening = false,
+	w = TOP_PILL_SIZE.X.Offset, h = TOP_PILL_SIZE.Y.Offset, vw = 0, vh = 0,
+	x = getCenterX(), y = PILL_Y, vx = 0, vy = 0,
+	r = 999, vr = 0,
+	targetW = TOP_PILL_SIZE.X.Offset, targetH = TOP_PILL_SIZE.Y.Offset,
+	targetX = getCenterX(), targetY = PILL_Y, targetR = 999,
 }
 
 local PillLabelBtn = Instance.new("TextButton")
@@ -841,13 +787,17 @@ MinBtn.Parent = InnerBody
 TM.addCorner(MinBtn, 999)
 TM.addStroke(MinBtn, T.StrokeGlass, 1.15, 0.3)
 
-local SideBar = Instance.new("Frame")
+local SideBar = Instance.new("ScrollingFrame")
 SideBar.Name = "SideBar"
 SideBar.Size = UDim2.new(0, 118, 1, -46)
 SideBar.Position = UDim2.new(0, 10, 0, 40)
 SideBar.BackgroundColor3 = T.GlassSide
 SideBar.BackgroundTransparency = T.GlassSideAlpha
 SideBar.BorderSizePixel = 0
+SideBar.ScrollBarThickness = 2
+SideBar.ScrollBarImageColor3 = T.AccentBlue
+SideBar.CanvasSize = UDim2.new(0, 0, 0, 0)
+SideBar.AutomaticCanvasSize = Enum.AutomaticSize.Y
 SideBar.Parent = InnerBody
 TM.addCorner(SideBar, 22)
 TM.addStroke(SideBar, T.StrokeGlass, 1.2, 0.32)
@@ -856,12 +806,12 @@ local SideList = Instance.new("UIListLayout")
 SideList.FillDirection = Enum.FillDirection.Vertical
 SideList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 SideList.SortOrder = Enum.SortOrder.LayoutOrder
-SideList.Padding = UDim.new(0, 6)
+SideList.Padding = UDim.new(0, 4)
 SideList.Parent = SideBar
 
 local SidePad = Instance.new("UIPadding")
-SidePad.PaddingTop = UDim.new(0, 8)
-SidePad.PaddingBottom = UDim.new(0, 8)
+SidePad.PaddingTop = UDim.new(0, 6)
+SidePad.PaddingBottom = UDim.new(0, 6)
 SidePad.PaddingLeft = UDim.new(0, 6)
 SidePad.PaddingRight = UDim.new(0, 6)
 SidePad.Parent = SideBar
@@ -887,36 +837,19 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 
 	local stepDt = math.min(dt, 0.033)
-	local kSize = 240
-	local dSize = 15.5
-	local kPos = 250
-	local dPos = 16.0
-	local kRad = 260
-	local dRad = 17.0
-
-	morphState.vw = (morphState.vw + (morphState.targetW - morphState.w) * kSize * stepDt) * math.exp(-dSize * stepDt)
+	morphState.vw = (morphState.vw + (morphState.targetW - morphState.w) * 240 * stepDt) * math.exp(-15.5 * stepDt)
 	morphState.w = morphState.w + morphState.vw * stepDt
-
-	morphState.vh = (morphState.vh + (morphState.targetH - morphState.h) * kSize * stepDt) * math.exp(-dSize * stepDt)
+	morphState.vh = (morphState.vh + (morphState.targetH - morphState.h) * 240 * stepDt) * math.exp(-15.5 * stepDt)
 	morphState.h = morphState.h + morphState.vh * stepDt
-
-	morphState.vx = (morphState.vx + (morphState.targetX - morphState.x) * kPos * stepDt) * math.exp(-dPos * stepDt)
+	morphState.vx = (morphState.vx + (morphState.targetX - morphState.x) * 250 * stepDt) * math.exp(-16.0 * stepDt)
 	morphState.x = morphState.x + morphState.vx * stepDt
-
-	morphState.vy = (morphState.vy + (morphState.targetY - morphState.y) * kPos * stepDt) * math.exp(-dPos * stepDt)
+	morphState.vy = (morphState.vy + (morphState.targetY - morphState.y) * 250 * stepDt) * math.exp(-16.0 * stepDt)
 	morphState.y = morphState.y + morphState.vy * stepDt
-
-	morphState.vr = (morphState.vr + (morphState.targetR - morphState.r) * kRad * stepDt) * math.exp(-dRad * stepDt)
+	morphState.vr = (morphState.vr + (morphState.targetR - morphState.r) * 260 * stepDt) * math.exp(-17.0 * stepDt)
 	morphState.r = morphState.r + morphState.vr * stepDt
 
-	local curR = math.clamp(morphState.r, 24, 999)
-	mainCorner.CornerRadius = UDim.new(0, math.floor(curR + 0.5))
-	MainFrame.Size = UDim2.new(
-		0,
-		math.max(TOP_PILL_SIZE.X.Offset, math.floor(morphState.w + 0.5)),
-		0,
-		math.max(TOP_PILL_SIZE.Y.Offset, math.floor(morphState.h + 0.5))
-	)
+	mainCorner.CornerRadius = UDim.new(0, math.floor(math.clamp(morphState.r, 24, 999) + 0.5))
+	MainFrame.Size = UDim2.new(0, math.max(TOP_PILL_SIZE.X.Offset, math.floor(morphState.w + 0.5)), 0, math.max(TOP_PILL_SIZE.Y.Offset, math.floor(morphState.h + 0.5)))
 	MainFrame.Position = UDim2.new(0, math.floor(morphState.x + 0.5), 0, math.floor(morphState.y + 0.5))
 
 	if morphState.opening and morphState.w >= FULL_SIZE.X.Offset * 0.78 then
@@ -948,10 +881,8 @@ end)
 local function setMenuOpen(openState, instant)
 	isMenuOpen = openState and true or false
 	TM.isMenuOpen = isMenuOpen
-
 	local centerX = getCenterX()
 	MainFrame.AnchorPoint = Vector2.new(0.5, 0)
-
 	local curW = math.max(TOP_PILL_SIZE.X.Offset, MainFrame.AbsoluteSize.X)
 	local curH = math.max(TOP_PILL_SIZE.Y.Offset, MainFrame.AbsoluteSize.Y)
 	local curR = mainCorner.CornerRadius.Offset
@@ -961,7 +892,6 @@ local function setMenuOpen(openState, instant)
 		PillLabelBtn.Visible = false
 		local targetX = hasCustomDragPos and savedOpenPos.X.Offset or centerX
 		local targetY = hasCustomDragPos and savedOpenPos.Y.Offset or 52
-
 		if instant then
 			MainFrame.Position = UDim2.new(0, targetX, 0, targetY)
 			MainFrame.Size = FULL_SIZE
@@ -970,29 +900,16 @@ local function setMenuOpen(openState, instant)
 			InnerBody.Visible = true
 			return
 		end
-
 		local startX = MainFrame.Position.X.Scale == 0 and MainFrame.Position.X.Offset or centerX
 		local startY = MainFrame.Position.Y.Scale == 0 and MainFrame.Position.Y.Offset or PILL_Y
 		if mainSheen then mainSheen.Visible = true end
 		InnerBody.Visible = false
-
-		morphState.w = curW
-		morphState.h = curH
-		morphState.vw = 0
-		morphState.vh = 0
-		morphState.x = startX
-		morphState.y = startY
-		morphState.vx = 0
-		morphState.vy = 0
-		morphState.r = (curR > 0) and curR or 999
-		morphState.vr = 0
-		morphState.targetW = FULL_SIZE.X.Offset
-		morphState.targetH = FULL_SIZE.Y.Offset
-		morphState.targetX = targetX
-		morphState.targetY = targetY
-		morphState.targetR = 24
-		morphState.opening = true
-		morphState.active = true
+		morphState.w, morphState.h, morphState.vw, morphState.vh = curW, curH, 0, 0
+		morphState.x, morphState.y, morphState.vx, morphState.vy = startX, startY, 0, 0
+		morphState.r, morphState.vr = (curR > 0) and curR or 999, 0
+		morphState.targetW, morphState.targetH = FULL_SIZE.X.Offset, FULL_SIZE.Y.Offset
+		morphState.targetX, morphState.targetY, morphState.targetR = targetX, targetY, 24
+		morphState.opening, morphState.active = true, true
 	else
 		morphState.active = false
 		InnerBody.Visible = false
@@ -1004,72 +921,42 @@ local function setMenuOpen(openState, instant)
 			PillLabelBtn.Visible = true
 			return
 		end
-
 		local startX = MainFrame.Position.X.Scale == 0 and MainFrame.Position.X.Offset or centerX
 		local startY = MainFrame.Position.Y.Scale == 0 and MainFrame.Position.Y.Offset or 52
-		if hasCustomDragPos then
-			savedOpenPos = UDim2.new(0, startX, 0, startY)
-		end
-
-		morphState.w = curW
-		morphState.h = curH
-		morphState.vw = 0
-		morphState.vh = 0
-		morphState.x = startX
-		morphState.y = startY
-		morphState.vx = 0
-		morphState.vy = 0
-		morphState.r = (curR > 0) and curR or 24
-		morphState.vr = 0
-		morphState.targetW = TOP_PILL_SIZE.X.Offset
-		morphState.targetH = TOP_PILL_SIZE.Y.Offset
-		morphState.targetX = centerX
-		morphState.targetY = PILL_Y
-		morphState.targetR = 999
-		morphState.opening = false
-		morphState.active = true
+		if hasCustomDragPos then savedOpenPos = UDim2.new(0, startX, 0, startY) end
+		morphState.w, morphState.h, morphState.vw, morphState.vh = curW, curH, 0, 0
+		morphState.x, morphState.y, morphState.vx, morphState.vy = startX, startY, 0, 0
+		morphState.r, morphState.vr = (curR > 0) and curR or 24, 0
+		morphState.targetW, morphState.targetH = TOP_PILL_SIZE.X.Offset, TOP_PILL_SIZE.Y.Offset
+		morphState.targetX, morphState.targetY, morphState.targetR = centerX, PILL_Y, 999
+		morphState.opening, morphState.active = false, true
 	end
 end
 
 TM.setMenuOpen = setMenuOpen
 
 PillLabelBtn.Activated:Connect(function()
-	if not isMenuOpen then
-		setMenuOpen(true, false)
-	end
+	if not isMenuOpen then setMenuOpen(true, false) end
 end)
 
 do
-	local activeInput = nil
-	local startPos = nil
-	local baseX = 0
-	local baseY = 0
-	local changedConn = nil
-	local endedConn = nil
-
+	local activeInput, startPos, baseX, baseY, changedConn, endedConn
 	local function cleanup()
 		if changedConn then changedConn:Disconnect() changedConn = nil end
 		if endedConn then endedConn:Disconnect() endedConn = nil end
-		activeInput = nil
-		startPos = nil
+		activeInput, startPos = nil, nil
 	end
-
 	TopBar.InputBegan:Connect(function(input)
-		if not isMenuOpen or activeInput ~= nil or not TM.isPointerStart(input) then
-			return
-		end
+		if not isMenuOpen or activeInput ~= nil or not TM.isPointerStart(input) then return end
 		activeInput = input
 		startPos = Vector2.new(input.Position.X, input.Position.Y)
 		MainFrame.AnchorPoint = Vector2.new(0.5, 0)
-		baseX = MainFrame.Position.X.Offset
-		baseY = MainFrame.Position.Y.Offset
-
+		baseX, baseY = MainFrame.Position.X.Offset, MainFrame.Position.Y.Offset
 		changedConn = input.Changed:Connect(function()
 			if input ~= activeInput or not startPos then return end
 			if input.UserInputState == Enum.UserInputState.Change then
 				local cur = Vector2.new(input.Position.X, input.Position.Y)
-				local dx = cur.X - startPos.X
-				local dy = cur.Y - startPos.Y
+				local dx, dy = cur.X - startPos.X, cur.Y - startPos.Y
 				if math.abs(dx) > 3 or math.abs(dy) > 3 then
 					hasCustomDragPos = true
 					MainFrame.Position = UDim2.new(0, math.floor(baseX + dx + 0.5), 0, math.floor(baseY + dy + 0.5))
@@ -1079,21 +966,15 @@ do
 				cleanup()
 			end
 		end)
-
-		endedConn = input.Ended:Connect(function()
-			cleanup()
-		end)
+		endedConn = input.Ended:Connect(cleanup)
 	end)
 end
 
 MinBtn.Activated:Connect(function()
-	if isMenuOpen then
-		setMenuOpen(false, false)
-	end
+	if isMenuOpen then setMenuOpen(false, false) end
 end)
 
-TM.pages = {}
-TM.tabButtons = {}
+TM.pages, TM.tabButtons = {}, {}
 
 function TM.createPage(name)
 	local page = Instance.new("ScrollingFrame")
@@ -1111,10 +992,7 @@ function TM.createPage(name)
 	page.Parent = ContentArea
 
 	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0, 2)
-	pad.PaddingBottom = UDim.new(0, 8)
-	pad.PaddingLeft = UDim.new(0, 2)
-	pad.PaddingRight = UDim.new(0, 6)
+	pad.PaddingTop, pad.PaddingBottom, pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 2), UDim.new(0, 8), UDim.new(0, 2), UDim.new(0, 6)
 	pad.Parent = page
 
 	local list = Instance.new("UIListLayout")
@@ -1130,33 +1008,29 @@ function TM.createTabButton(name, order)
 	local btn = Instance.new("TextButton")
 	btn.Name = name .. "Tab"
 	btn.LayoutOrder = order
-	btn.Size = UDim2.new(1, 0, 0, 34)
+	btn.Size = UDim2.new(1, 0, 0, 29)
 	btn.BackgroundColor3 = T.GlassRow
 	btn.BackgroundTransparency = 0.56
 	btn.BorderSizePixel = 0
 	btn.AutoButtonColor = false
 	btn.Text = name
 	btn.TextColor3 = T.TextDark
-	btn.TextSize = 11.5
+	btn.TextSize = 11
 	btn.Font = Enum.Font.GothamBold
 	btn.TextXAlignment = Enum.TextXAlignment.Left
 	btn.TextTruncate = Enum.TextTruncate.AtEnd
 	btn.Parent = SideBar
 	TM.addCorner(btn, 999)
 	local st = TM.addStroke(btn, T.StrokeGlass, 1.1, 0.35)
-
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft = UDim.new(0, 12)
 	pad.Parent = btn
-
 	TM.tabButtons[name] = { button = btn, stroke = st }
 	return btn
 end
 
 function TM.selectTab(name)
-	for k, p in pairs(TM.pages) do
-		p.Visible = (k == name)
-	end
+	for k, p in pairs(TM.pages) do p.Visible = (k == name) end
 	for k, item in pairs(TM.tabButtons) do
 		local active = (k == name)
 		item.button.BackgroundColor3 = active and T.AccentBlue or T.GlassRow
@@ -1169,7 +1043,7 @@ function TM.selectTab(name)
 	end
 end
 
-for idx, tabName in ipairs({ "Main", "Teleport", "Aim", "Tool TM", "Theme" }) do
+for idx, tabName in ipairs({ "Main", "Teleport", "Aim", "Tool TM", "Fake FPS", "Fake Device", "Theme" }) do
 	TM.createPage(tabName)
 	local b = TM.createTabButton(tabName, idx)
 	b.Activated:Connect(function()
@@ -1178,47 +1052,21 @@ for idx, tabName in ipairs({ "Main", "Teleport", "Aim", "Tool TM", "Theme" }) do
 	end)
 end
 TM.state = TM.state or {
-	speedEnabled = false,
-	speedValue = 80,
-	jumpEnabled = false,
-	jumpValue = 120,
-	infJumpEnabled = false,
-	antiFallEnabled = false,
-
-	fixLagEnabled = false,
-	brightMapEnabled = false,
-	increaseFpsEnabled = false,
-	fakeFpsEnabled = false,
-	fakeFpsValue = 1000,
-
-	noclipEnabled = false,
-	aimHeadEnabled = false,
-	aimFov = 140,
-	cameraFovEnabled = false,
-	cameraFovDegrees = 70,
-	defaultCameraFov = 70,
-	wallbangEnabled = false,
-	espEnabled = false,
-
-	selectedTarget = nil,
-	tpButtonActive = false,
-	stickFrontEnabled = false,
-	flingTargetEnabled = false,
-
-	spamHeavyEnabled = false,
-	pullRange = 700,
-	pullOrbitEnabled = false,
-
-	soundBoxEnabled = false,
-	soundIdInput = "",
-	lastAppliedSoundId = "",
-	lastRetryClock = 0,
-
-	activeThemePreset = nil,
-	lockedClockTime = nil,
-	lockedLatitude = nil,
-	flingSpinAngle = 0,
-	plasticRunning = false,
+	speedEnabled = false, speedValue = 80,
+	jumpEnabled = false, jumpValue = 120,
+	infJumpEnabled = false, antiFallEnabled = false,
+	fixLagEnabled = false, brightMapEnabled = false, increaseFpsEnabled = false,
+	fakeFpsEnabled = false, fakeFpsValue = 1000,
+	fakePingEnabled = false, fakePingValue = 12,
+	fakeDeviceEnabled = false, fakeDevicePlatform = "iOS",
+	noclipEnabled = false, aimHeadEnabled = false, aimFov = 140,
+	cameraFovEnabled = false, cameraFovDegrees = 70, defaultCameraFov = 70,
+	wallbangEnabled = false, espEnabled = false,
+	selectedTarget = nil, tpButtonActive = false, stickFrontEnabled = false, flingTargetEnabled = false,
+	spamHeavyEnabled = false, pullRange = 700, pullOrbitEnabled = false,
+	soundBoxEnabled = false, soundIdInput = "", lastAppliedSoundId = "", lastRetryClock = 0,
+	activeThemePreset = nil, lockedClockTime = nil, lockedLatitude = nil,
+	flingSpinAngle = 0, plasticRunning = false,
 }
 
 TM.setters = TM.setters or {}
@@ -1232,37 +1080,24 @@ local LocalPlayer = TM.LocalPlayer
 
 function TM.setCameraFovSafe(val)
 	local cam = Workspace.CurrentCamera
-	if not cam then
-		return
-	end
-	pcall(function()
-		cam.FieldOfView = math.clamp(tonumber(val) or 70, 30, 120)
-	end)
+	if not cam then return end
+	pcall(function() cam.FieldOfView = math.clamp(tonumber(val) or 70, 30, 120) end)
 end
 
 local function extractNumericAssetId(raw)
-	local text = tostring(raw or "")
 	local bestDigits = nil
-	for digits in string.gmatch(text, "%d+") do
-		if not bestDigits or #digits > #bestDigits then
-			bestDigits = digits
-		end
+	for digits in string.gmatch(tostring(raw or ""), "%d+") do
+		if not bestDigits or #digits > #bestDigits then bestDigits = digits end
 	end
 	return bestDigits
 end
 
 local function formatSoundAssetId(raw)
 	local digits = extractNumericAssetId(raw)
-	if digits and digits ~= "" then
-		return "rbxassetid://" .. digits
-	end
+	if digits and digits ~= "" then return "rbxassetid://" .. digits end
 	local trimmed = tostring(raw or ""):match("^%s*(.-)%s*$")
-	if trimmed == "" then
-		return ""
-	end
-	if string.find(trimmed, "rbxassetid://", 1, true) == 1 then
-		return trimmed
-	end
+	if trimmed == "" then return "" end
+	if string.find(trimmed, "rbxassetid://", 1, true) == 1 then return trimmed end
 	return trimmed
 end
 
@@ -1272,9 +1107,7 @@ function TM.destroyFakeBoxSound()
 		local obj = TM[key]
 		if obj then
 			pcall(function()
-				if obj.Stop then
-					obj:Stop()
-				end
+				if obj.Stop then obj:Stop() end
 				obj:Destroy()
 			end)
 			TM[key] = nil
@@ -1285,9 +1118,7 @@ end
 local function ensureFakeBoxSound()
 	local char = LocalPlayer.Character
 	local anchor = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Head") or char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"))
-	if not anchor then
-		return nil, nil
-	end
+	if not anchor then return nil, nil end
 
 	if not TM.fakeBoxAttachment or not TM.fakeBoxAttachment.Parent or not TM.fakeBoxAttachment:IsDescendantOf(anchor) then
 		if TM.fakeBoxAttachment then pcall(function() TM.fakeBoxAttachment:Destroy() end) end
@@ -1346,13 +1177,9 @@ function TM.syncProximitySoundBox()
 		return
 	end
 	local assetId = formatSoundAssetId(S.soundIdInput)
-	if assetId == "" then
-		return
-	end
+	if assetId == "" then return end
 	local snd, audioPlayerObj = ensureFakeBoxSound()
-	if not snd then
-		return
-	end
+	if not snd then return end
 	local idChanged = (S.lastAppliedSoundId ~= assetId) or (snd.SoundId ~= assetId)
 	S.lastAppliedSoundId = assetId
 
@@ -1439,9 +1266,7 @@ end
 
 local function getOrCreateShaderInstance(className, name)
 	local existing = Lighting:FindFirstChild(name)
-	if existing and existing:IsA(className) then
-		return existing
-	end
+	if existing and existing:IsA(className) then return existing end
 	local inst = Instance.new(className)
 	inst.Name = name
 	inst.Parent = Lighting
@@ -1449,18 +1274,10 @@ local function getOrCreateShaderInstance(className, name)
 end
 
 local function clearGroundReflectionEffects()
-	if TM.groundBounceLight then
-		pcall(function() TM.groundBounceLight:Destroy() end)
-		TM.groundBounceLight = nil
-	end
-	if TM.groundBounceAttachment then
-		pcall(function() TM.groundBounceAttachment:Destroy() end)
-		TM.groundBounceAttachment = nil
-	end
+	if TM.groundBounceLight then pcall(function() TM.groundBounceLight:Destroy() end) TM.groundBounceLight = nil end
+	if TM.groundBounceAttachment then pcall(function() TM.groundBounceAttachment:Destroy() end) TM.groundBounceAttachment = nil end
 	for part, prevRef in pairs(TM.groundReflectionCache) do
-		if part and part.Parent then
-			pcall(function() part.Reflectance = prevRef end)
-		end
+		if part and part.Parent then pcall(function() part.Reflectance = prevRef end) end
 	end
 	TM.groundReflectionCache = {}
 end
@@ -1502,8 +1319,7 @@ local function applyGroundReflectionAndBounce(bounceColor, bounceBrightness)
 			if not S.activeThemePreset then break end
 			local inst = all[i]
 			if inst and inst.Parent and inst:IsA("BasePart") and inst.Anchored and inst.Transparency < 0.5 then
-				local isFlatGround = inst.Size.X >= 14 and inst.Size.Z >= 14 and inst.Size.Y <= 16
-				if isFlatGround and TM.groundReflectionCache[inst] == nil then
+				if inst.Size.X >= 14 and inst.Size.Z >= 14 and inst.Size.Y <= 16 and TM.groundReflectionCache[inst] == nil then
 					TM.groundReflectionCache[inst] = inst.Reflectance
 					local targetRef = 0.08
 					if inst.Material == Enum.Material.SmoothPlastic or inst.Material == Enum.Material.Concrete or inst.Material == Enum.Material.Slate or inst.Material == Enum.Material.Cobblestone or inst.Material == Enum.Material.Brick or inst.Material == Enum.Material.Pavement then
@@ -1511,9 +1327,7 @@ local function applyGroundReflectionAndBounce(bounceColor, bounceBrightness)
 					elseif inst.Material == Enum.Material.Metal or inst.Material == Enum.Material.DiamondPlate or inst.Material == Enum.Material.Marble or inst.Material == Enum.Material.Granite then
 						targetRef = 0.2
 					end
-					pcall(function()
-						inst.Reflectance = math.max(inst.Reflectance, targetRef)
-					end)
+					pcall(function() inst.Reflectance = math.max(inst.Reflectance, targetRef) end)
 				end
 			end
 			count += 1
@@ -1527,262 +1341,113 @@ function TM.updateGroundBounceFollow()
 	local char = LocalPlayer.Character
 	local root = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"))
 	if root and (not TM.groundBounceAttachment or not TM.groundBounceAttachment.Parent or not TM.groundBounceAttachment:IsDescendantOf(root)) then
-		local br = (S.activeThemePreset == "Night") and 0.35 or 0.52
-		applyGroundReflectionAndBounce(Lighting.ColorShift_Bottom, br)
+		applyGroundReflectionAndBounce(Lighting.ColorShift_Bottom, (S.activeThemePreset == "Night") and 0.35 or 0.52)
 	end
 end
 
 local function removeCustomShaders()
 	clearGroundReflectionEffects()
-	for _, n in ipairs({
-		"TM_Shader_Sky",
-		"TM_Shader_Atmosphere",
-		"TM_Shader_ColorCorrection",
-		"TM_Shader_Bloom",
-		"TM_Shader_SunRays",
-		"TM_Shader_DOF",
-	}) do
+	for _, n in ipairs({ "TM_Shader_Sky", "TM_Shader_Atmosphere", "TM_Shader_ColorCorrection", "TM_Shader_Bloom", "TM_Shader_SunRays", "TM_Shader_DOF" }) do
 		local obj = Lighting:FindFirstChild(n)
 		if obj then pcall(function() obj:Destroy() end) end
 	end
 end
 
 function TM.restoreOriginalLighting()
-	S.lockedClockTime = nil
-	S.lockedLatitude = nil
+	S.lockedClockTime, S.lockedLatitude = nil, nil
 	removeCustomShaders()
 	if not TM.savedLighting then return end
 	pcall(function()
-		for k, v in pairs(TM.savedLighting) do
-			Lighting[k] = v
-		end
+		for k, v in pairs(TM.savedLighting) do Lighting[k] = v end
 	end)
 end
 
 function TM.applyShaderTimePreset(presetName)
 	captureLightingOnce()
 	S.activeThemePreset = presetName
-	if not presetName then
-		TM.restoreOriginalLighting()
-		return
-	end
+	if not presetName then TM.restoreOriginalLighting() return end
 	if S.brightMapEnabled and TM.setters.brightMap then
 		S.brightMapEnabled = false
 		TM.setters.brightMap(false)
 	end
 	for _, child in ipairs(Lighting:GetChildren()) do
-		if child:IsA("Sky") and child.Name ~= "TM_Shader_Sky" then
-			pcall(function() child:Destroy() end)
-		end
+		if child:IsA("Sky") and child.Name ~= "TM_Shader_Sky" then pcall(function() child:Destroy() end) end
 	end
-
 	local sky = getOrCreateShaderInstance("Sky", "TM_Shader_Sky")
 	local atmo = getOrCreateShaderInstance("Atmosphere", "TM_Shader_Atmosphere")
 	local cc = getOrCreateShaderInstance("ColorCorrectionEffect", "TM_Shader_ColorCorrection")
 	local bloom = getOrCreateShaderInstance("BloomEffect", "TM_Shader_Bloom")
 	local sunRays = getOrCreateShaderInstance("SunRaysEffect", "TM_Shader_SunRays")
 	local dof = getOrCreateShaderInstance("DepthOfFieldEffect", "TM_Shader_DOF")
-
 	sky.CelestialBodiesShown = true
-	cc.Enabled = true
-	bloom.Enabled = true
-	sunRays.Enabled = true
-	dof.Enabled = true
+	cc.Enabled, bloom.Enabled, sunRays.Enabled, dof.Enabled = true, true, true, true
 
 	pcall(function()
-		Lighting.GlobalShadows = true
-		Lighting.EnvironmentSpecularScale = 1.0
-		Lighting.EnvironmentDiffuseScale = 1.0
-
+		Lighting.GlobalShadows, Lighting.EnvironmentSpecularScale, Lighting.EnvironmentDiffuseScale = true, 1.0, 1.0
 		if presetName == "Daytime" then
-			S.lockedClockTime = 10.2
-			S.lockedLatitude = 16
-			Lighting.ClockTime = S.lockedClockTime
-			Lighting.GeographicLatitude = S.lockedLatitude
-			Lighting.Brightness = 2.45
-			Lighting.ExposureCompensation = 0.04
-			Lighting.ShadowSoftness = 0.22
-			Lighting.Ambient = Color3.fromRGB(118, 132, 152)
-			Lighting.OutdoorAmbient = Color3.fromRGB(168, 192, 222)
-			Lighting.ColorShift_Top = Color3.fromRGB(255, 248, 236)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(178, 206, 238)
-			Lighting.FogColor = Color3.fromRGB(186, 214, 244)
-			Lighting.FogStart = 320
-			Lighting.FogEnd = 12000
-			sky.SunAngularSize = 22
-			sky.MoonAngularSize = 11
-			sky.StarCount = 0
-			atmo.Density = 0.21
-			atmo.Offset = 0.25
-			atmo.Color = Color3.fromRGB(194, 222, 248)
-			atmo.Decay = Color3.fromRGB(112, 166, 228)
-			atmo.Glare = 0.28
-			atmo.Haze = 0.65
-			cc.Brightness = 0
-			cc.Contrast = 0.14
-			cc.Saturation = 0.12
-			cc.TintColor = Color3.fromRGB(255, 253, 249)
-			bloom.Intensity = 0.42
-			bloom.Size = 24
-			bloom.Threshold = 1.65
-			sunRays.Intensity = 0.16
-			sunRays.Spread = 0.78
-			dof.FarIntensity = 0.06
-			dof.FocusDistance = 180
-			dof.InFocusRadius = 110
-			dof.NearIntensity = 0
+			S.lockedClockTime, S.lockedLatitude = 10.2, 16
+			Lighting.ClockTime, Lighting.GeographicLatitude, Lighting.Brightness, Lighting.ExposureCompensation, Lighting.ShadowSoftness = 10.2, 16, 2.45, 0.04, 0.22
+			Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(118, 132, 152), Color3.fromRGB(168, 192, 222)
+			Lighting.ColorShift_Top, Lighting.ColorShift_Bottom = Color3.fromRGB(255, 248, 236), Color3.fromRGB(178, 206, 238)
+			Lighting.FogColor, Lighting.FogStart, Lighting.FogEnd = Color3.fromRGB(186, 214, 244), 320, 12000
+			sky.SunAngularSize, sky.MoonAngularSize, sky.StarCount = 22, 11, 0
+			atmo.Density, atmo.Offset, atmo.Color, atmo.Decay, atmo.Glare, atmo.Haze = 0.21, 0.25, Color3.fromRGB(194, 222, 248), Color3.fromRGB(112, 166, 228), 0.28, 0.65
+			cc.Brightness, cc.Contrast, cc.Saturation, cc.TintColor = 0, 0.14, 0.12, Color3.fromRGB(255, 253, 249)
+			bloom.Intensity, bloom.Size, bloom.Threshold = 0.42, 24, 1.65
+			sunRays.Intensity, sunRays.Spread = 0.16, 0.78
+			dof.FarIntensity, dof.FocusDistance, dof.InFocusRadius, dof.NearIntensity = 0.06, 180, 110, 0
 			applyGroundReflectionAndBounce(Color3.fromRGB(190, 216, 245), 0.52)
 		elseif presetName == "Sunset" then
-			S.lockedClockTime = 17.75
-			S.lockedLatitude = 22
-			Lighting.ClockTime = S.lockedClockTime
-			Lighting.GeographicLatitude = S.lockedLatitude
-			Lighting.Brightness = 2.2
-			Lighting.ExposureCompensation = 0.02
-			Lighting.ShadowSoftness = 0.34
-			Lighting.Ambient = Color3.fromRGB(114, 82, 74)
-			Lighting.OutdoorAmbient = Color3.fromRGB(196, 128, 86)
-			Lighting.ColorShift_Top = Color3.fromRGB(252, 174, 108)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(182, 118, 88)
-			Lighting.FogColor = Color3.fromRGB(224, 146, 98)
-			Lighting.FogStart = 140
-			Lighting.FogEnd = 6500
-			sky.SunAngularSize = 26
-			sky.MoonAngularSize = 11
-			sky.StarCount = 400
-			atmo.Density = 0.27
-			atmo.Offset = 0.3
-			atmo.Color = Color3.fromRGB(238, 162, 108)
-			atmo.Decay = Color3.fromRGB(188, 92, 62)
-			atmo.Glare = 0.35
-			atmo.Haze = 1.1
-			cc.Brightness = 0
-			cc.Contrast = 0.16
-			cc.Saturation = 0.18
-			cc.TintColor = Color3.fromRGB(255, 228, 204)
-			bloom.Intensity = 0.46
-			bloom.Size = 26
-			bloom.Threshold = 1.6
-			sunRays.Intensity = 0.22
-			sunRays.Spread = 0.82
-			dof.FarIntensity = 0.08
-			dof.FocusDistance = 160
-			dof.InFocusRadius = 95
-			dof.NearIntensity = 0
+			S.lockedClockTime, S.lockedLatitude = 17.75, 22
+			Lighting.ClockTime, Lighting.GeographicLatitude, Lighting.Brightness, Lighting.ExposureCompensation, Lighting.ShadowSoftness = 17.75, 22, 2.2, 0.02, 0.34
+			Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(114, 82, 74), Color3.fromRGB(196, 128, 86)
+			Lighting.ColorShift_Top, Lighting.ColorShift_Bottom = Color3.fromRGB(252, 174, 108), Color3.fromRGB(182, 118, 88)
+			Lighting.FogColor, Lighting.FogStart, Lighting.FogEnd = Color3.fromRGB(224, 146, 98), 140, 6500
+			sky.SunAngularSize, sky.MoonAngularSize, sky.StarCount = 26, 11, 400
+			atmo.Density, atmo.Offset, atmo.Color, atmo.Decay, atmo.Glare, atmo.Haze = 0.27, 0.3, Color3.fromRGB(238, 162, 108), Color3.fromRGB(188, 92, 62), 0.35, 1.1
+			cc.Brightness, cc.Contrast, cc.Saturation, cc.TintColor = 0, 0.16, 0.18, Color3.fromRGB(255, 228, 204)
+			bloom.Intensity, bloom.Size, bloom.Threshold = 0.46, 26, 1.6
+			sunRays.Intensity, sunRays.Spread = 0.22, 0.82
+			dof.FarIntensity, dof.FocusDistance, dof.InFocusRadius, dof.NearIntensity = 0.08, 160, 95, 0
 			applyGroundReflectionAndBounce(Color3.fromRGB(218, 146, 98), 0.55)
 		elseif presetName == "Night" then
-			S.lockedClockTime = 0.5
-			S.lockedLatitude = 26
-			Lighting.ClockTime = S.lockedClockTime
-			Lighting.GeographicLatitude = S.lockedLatitude
-			Lighting.Brightness = 1.15
-			Lighting.ExposureCompensation = 0.04
-			Lighting.ShadowSoftness = 0.4
-			Lighting.Ambient = Color3.fromRGB(46, 62, 94)
-			Lighting.OutdoorAmbient = Color3.fromRGB(68, 92, 134)
-			Lighting.ColorShift_Top = Color3.fromRGB(116, 152, 212)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(72, 98, 142)
-			Lighting.FogColor = Color3.fromRGB(18, 26, 46)
-			Lighting.FogStart = 90
-			Lighting.FogEnd = 4200
-			sky.SunAngularSize = 14
-			sky.MoonAngularSize = 18
-			sky.StarCount = 4500
-			atmo.Density = 0.28
-			atmo.Offset = 0.2
-			atmo.Color = Color3.fromRGB(42, 66, 114)
-			atmo.Decay = Color3.fromRGB(16, 26, 52)
-			atmo.Glare = 0.18
-			atmo.Haze = 0.95
-			cc.Brightness = 0.01
-			cc.Contrast = 0.15
-			cc.Saturation = 0.1
-			cc.TintColor = Color3.fromRGB(224, 236, 255)
-			bloom.Intensity = 0.55
-			bloom.Size = 28
-			bloom.Threshold = 1.35
-			sunRays.Intensity = 0.1
-			sunRays.Spread = 0.7
-			dof.FarIntensity = 0.08
-			dof.FocusDistance = 160
-			dof.InFocusRadius = 95
-			dof.NearIntensity = 0
+			S.lockedClockTime, S.lockedLatitude = 0.5, 26
+			Lighting.ClockTime, Lighting.GeographicLatitude, Lighting.Brightness, Lighting.ExposureCompensation, Lighting.ShadowSoftness = 0.5, 26, 1.15, 0.04, 0.4
+			Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(46, 62, 94), Color3.fromRGB(68, 92, 134)
+			Lighting.ColorShift_Top, Lighting.ColorShift_Bottom = Color3.fromRGB(116, 152, 212), Color3.fromRGB(72, 98, 142)
+			Lighting.FogColor, Lighting.FogStart, Lighting.FogEnd = Color3.fromRGB(18, 26, 46), 90, 4200
+			sky.SunAngularSize, sky.MoonAngularSize, sky.StarCount = 14, 18, 4500
+			atmo.Density, atmo.Offset, atmo.Color, atmo.Decay, atmo.Glare, atmo.Haze = 0.28, 0.2, Color3.fromRGB(42, 66, 114), Color3.fromRGB(16, 26, 52), 0.18, 0.95
+			cc.Brightness, cc.Contrast, cc.Saturation, cc.TintColor = 0.01, 0.15, 0.1, Color3.fromRGB(224, 236, 255)
+			bloom.Intensity, bloom.Size, bloom.Threshold = 0.55, 28, 1.35
+			sunRays.Intensity, sunRays.Spread = 0.1, 0.7
+			dof.FarIntensity, dof.FocusDistance, dof.InFocusRadius, dof.NearIntensity = 0.08, 160, 95, 0
 			applyGroundReflectionAndBounce(Color3.fromRGB(88, 118, 168), 0.36)
 		elseif presetName == "Cloudy" then
-			S.lockedClockTime = 14.8
-			S.lockedLatitude = 30
-			Lighting.ClockTime = S.lockedClockTime
-			Lighting.GeographicLatitude = S.lockedLatitude
-			Lighting.Brightness = 1.85
-			Lighting.ExposureCompensation = 0.02
-			Lighting.ShadowSoftness = 0.65
-			Lighting.Ambient = Color3.fromRGB(116, 126, 140)
-			Lighting.OutdoorAmbient = Color3.fromRGB(156, 170, 188)
-			Lighting.ColorShift_Top = Color3.fromRGB(214, 224, 238)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(164, 178, 196)
-			Lighting.FogColor = Color3.fromRGB(176, 190, 208)
-			Lighting.FogStart = 110
-			Lighting.FogEnd = 4800
-			sky.SunAngularSize = 18
-			sky.MoonAngularSize = 11
-			sky.StarCount = 0
-			atmo.Density = 0.32
-			atmo.Offset = 0.3
-			atmo.Color = Color3.fromRGB(186, 202, 222)
-			atmo.Decay = Color3.fromRGB(122, 140, 164)
-			atmo.Glare = 0.15
-			atmo.Haze = 1.45
-			cc.Brightness = 0
-			cc.Contrast = 0.12
-			cc.Saturation = 0.06
-			cc.TintColor = Color3.fromRGB(242, 246, 252)
-			bloom.Intensity = 0.38
-			bloom.Size = 24
-			bloom.Threshold = 1.6
-			sunRays.Intensity = 0.08
-			sunRays.Spread = 0.72
-			dof.FarIntensity = 0.08
-			dof.FocusDistance = 150
-			dof.InFocusRadius = 90
-			dof.NearIntensity = 0
+			S.lockedClockTime, S.lockedLatitude = 14.8, 30
+			Lighting.ClockTime, Lighting.GeographicLatitude, Lighting.Brightness, Lighting.ExposureCompensation, Lighting.ShadowSoftness = 14.8, 30, 1.85, 0.02, 0.65
+			Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(116, 126, 140), Color3.fromRGB(156, 170, 188)
+			Lighting.ColorShift_Top, Lighting.ColorShift_Bottom = Color3.fromRGB(214, 224, 238), Color3.fromRGB(164, 178, 196)
+			Lighting.FogColor, Lighting.FogStart, Lighting.FogEnd = Color3.fromRGB(176, 190, 208), 110, 4800
+			sky.SunAngularSize, sky.MoonAngularSize, sky.StarCount = 18, 11, 0
+			atmo.Density, atmo.Offset, atmo.Color, atmo.Decay, atmo.Glare, atmo.Haze = 0.32, 0.3, Color3.fromRGB(186, 202, 222), Color3.fromRGB(122, 140, 164), 0.15, 1.45
+			cc.Brightness, cc.Contrast, cc.Saturation, cc.TintColor = 0, 0.12, 0.06, Color3.fromRGB(242, 246, 252)
+			bloom.Intensity, bloom.Size, bloom.Threshold = 0.38, 24, 1.6
+			sunRays.Intensity, sunRays.Spread = 0.08, 0.72
+			dof.FarIntensity, dof.FocusDistance, dof.InFocusRadius, dof.NearIntensity = 0.08, 150, 90, 0
 			applyGroundReflectionAndBounce(Color3.fromRGB(174, 188, 206), 0.45)
 		elseif presetName == "Shore" then
-			S.lockedClockTime = 8.8
-			S.lockedLatitude = 15
-			Lighting.ClockTime = S.lockedClockTime
-			Lighting.GeographicLatitude = S.lockedLatitude
-			Lighting.Brightness = 2.3
-			Lighting.ExposureCompensation = 0.04
-			Lighting.ShadowSoftness = 0.24
-			Lighting.Ambient = Color3.fromRGB(112, 142, 162)
-			Lighting.OutdoorAmbient = Color3.fromRGB(158, 202, 224)
-			Lighting.ColorShift_Top = Color3.fromRGB(244, 250, 255)
-			Lighting.ColorShift_Bottom = Color3.fromRGB(148, 204, 228)
-			Lighting.FogColor = Color3.fromRGB(172, 218, 238)
-			Lighting.FogStart = 240
-			Lighting.FogEnd = 10000
-			sky.SunAngularSize = 22
-			sky.MoonAngularSize = 11
-			sky.StarCount = 0
-			atmo.Density = 0.2
-			atmo.Offset = 0.22
-			atmo.Color = Color3.fromRGB(180, 224, 246)
-			atmo.Decay = Color3.fromRGB(98, 170, 212)
-			atmo.Glare = 0.26
-			atmo.Haze = 0.72
-			cc.Brightness = 0
-			cc.Contrast = 0.14
-			cc.Saturation = 0.16
-			cc.TintColor = Color3.fromRGB(248, 253, 255)
-			bloom.Intensity = 0.42
-			bloom.Size = 24
-			bloom.Threshold = 1.65
-			sunRays.Intensity = 0.15
-			sunRays.Spread = 0.76
-			dof.FarIntensity = 0.06
-			dof.FocusDistance = 180
-			dof.InFocusRadius = 110
-			dof.NearIntensity = 0
+			S.lockedClockTime, S.lockedLatitude = 8.8, 15
+			Lighting.ClockTime, Lighting.GeographicLatitude, Lighting.Brightness, Lighting.ExposureCompensation, Lighting.ShadowSoftness = 8.8, 15, 2.3, 0.04, 0.24
+			Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(112, 142, 162), Color3.fromRGB(158, 202, 224)
+			Lighting.ColorShift_Top, Lighting.ColorShift_Bottom = Color3.fromRGB(244, 250, 255), Color3.fromRGB(148, 204, 228)
+			Lighting.FogColor, Lighting.FogStart, Lighting.FogEnd = Color3.fromRGB(172, 218, 238), 240, 10000
+			sky.SunAngularSize, sky.MoonAngularSize, sky.StarCount = 22, 11, 0
+			atmo.Density, atmo.Offset, atmo.Color, atmo.Decay, atmo.Glare, atmo.Haze = 0.2, 0.22, Color3.fromRGB(180, 224, 246), Color3.fromRGB(98, 170, 212), 0.26, 0.72
+			cc.Brightness, cc.Contrast, cc.Saturation, cc.TintColor = 0, 0.14, 0.16, Color3.fromRGB(248, 253, 255)
+			bloom.Intensity, bloom.Size, bloom.Threshold = 0.42, 24, 1.65
+			sunRays.Intensity, sunRays.Spread = 0.15, 0.76
+			dof.FarIntensity, dof.FocusDistance, dof.InFocusRadius, dof.NearIntensity = 0.06, 180, 110, 0
 			applyGroundReflectionAndBounce(Color3.fromRGB(156, 212, 236), 0.52)
 		end
 	end)
@@ -1791,23 +1456,16 @@ end
 function TM.applyBrightMap(on)
 	captureLightingOnce()
 	if on then
-		S.activeThemePreset = nil
-		S.lockedClockTime = nil
-		S.lockedLatitude = nil
+		S.activeThemePreset, S.lockedClockTime, S.lockedLatitude = nil, nil, nil
 		for _, fn in pairs(TM.themeSetters) do fn(false) end
 		removeCustomShaders()
 		pcall(function()
-			Lighting.ClockTime = 14
-			Lighting.Brightness = 2.6
-			Lighting.GlobalShadows = false
-			Lighting.FogStart = 0
-			Lighting.FogEnd = 100000
-			Lighting.Ambient = Color3.fromRGB(190, 195, 205)
-			Lighting.OutdoorAmbient = Color3.fromRGB(215, 220, 230)
+			Lighting.ClockTime, Lighting.Brightness, Lighting.GlobalShadows = 14, 2.6, false
+			Lighting.FogStart, Lighting.FogEnd = 0, 100000
+			Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(190, 195, 205), Color3.fromRGB(215, 220, 230)
 			for _, eff in ipairs(Lighting:GetChildren()) do
 				if eff:IsA("Atmosphere") then
-					eff.Density = 0
-					eff.Haze = 0
+					eff.Density, eff.Haze = 0, 0
 				elseif eff:IsA("ColorCorrectionEffect") or eff:IsA("BloomEffect") or eff:IsA("BlurEffect") or eff:IsA("SunRaysEffect") or eff:IsA("DepthOfFieldEffect") then
 					eff.Enabled = false
 				end
@@ -1820,9 +1478,7 @@ end
 
 local function isAnyPlayerCharacterDescendant(obj)
 	for _, plr in ipairs(Players:GetPlayers()) do
-		if plr.Character and obj:IsDescendantOf(plr.Character) then
-			return true
-		end
+		if plr.Character and obj:IsDescendantOf(plr.Character) then return true end
 	end
 	return false
 end
@@ -1834,10 +1490,7 @@ function TM.startSmoothPlasticStrip()
 		pcall(function()
 			local terrain = Workspace:FindFirstChildOfClass("Terrain")
 			if terrain then
-				terrain.WaterWaveSize = 0
-				terrain.WaterWaveSpeed = 0
-				terrain.WaterReflectance = 0
-				terrain.WaterTransparency = 0.95
+				terrain.WaterWaveSize, terrain.WaterWaveSpeed, terrain.WaterReflectance, terrain.WaterTransparency = 0, 0, 0, 0.95
 			end
 		end)
 		local okList, all = pcall(function() return Workspace:GetDescendants() end)
@@ -1872,33 +1525,28 @@ end
 
 function TM.applyIncreaseFps(on)
 	if not on then return end
+	pcall(function() if setfpscap then setfpscap(240) end end)
 	pcall(function()
-		if setfpscap then setfpscap(240) end
-	end)
-	pcall(function()
-		Lighting.GlobalShadows = false
-		Lighting.EnvironmentSpecularScale = 0
-		Lighting.EnvironmentDiffuseScale = 0
+		Lighting.GlobalShadows, Lighting.EnvironmentSpecularScale, Lighting.EnvironmentDiffuseScale = false, 0, 0
 	end)
 end
+local S = TM.state
+local UserInputService = TM.Services.UserInputService
+local LocalPlayer = TM.LocalPlayer
 
 local function isFpsTextObject(inst)
-	if not (inst:IsA("TextLabel") or inst:IsA("TextBox")) then return false end
-	if inst.Name == "StatsLabel" then return false end
+	if not (inst:IsA("TextLabel") or inst:IsA("TextBox")) or inst.Name == "StatsLabel" then return false end
 	local guiAncestor = inst:FindFirstAncestorWhichIsA("BillboardGui") or inst:FindFirstAncestorWhichIsA("SurfaceGui")
 	local char = LocalPlayer.Character
 	local onMyCharacter = guiAncestor and char and guiAncestor:IsDescendantOf(char)
-	local lowerName = string.lower(inst.Name)
-	local lowerText = string.lower(inst.Text or "")
+	local lowerName, lowerText = string.lower(inst.Name), string.lower(inst.Text or "")
 	local looksLikeFps = string.find(lowerName, "fps", 1, true) ~= nil or string.find(lowerText, "fps", 1, true) ~= nil
 	return (onMyCharacter or looksLikeFps) and looksLikeFps
 end
 
 local function formatFpsText(oldText, val)
 	local numStr = tostring(val)
-	if string.find(oldText, "%d+") then
-		return string.gsub(oldText, "%d+", numStr, 1)
-	end
+	if string.find(oldText, "%d+") then return string.gsub(oldText, "%d+", numStr, 1) end
 	return "FPS: " .. numStr
 end
 
@@ -1908,11 +1556,120 @@ function TM.applyFakeFpsToSupportedHeadUi()
 	if not char then return end
 	for _, desc in ipairs(char:GetDescendants()) do
 		if isFpsTextObject(desc) then
-			pcall(function()
-				desc.Text = formatFpsText(desc.Text, S.fakeFpsValue)
-			end)
+			pcall(function() desc.Text = formatFpsText(desc.Text, S.fakeFpsValue) end)
 		end
 	end
+end
+
+local function isPingTextObject(inst)
+	if not (inst:IsA("TextLabel") or inst:IsA("TextBox")) or inst.Name == "StatsLabel" then return false end
+	local guiAncestor = inst:FindFirstAncestorWhichIsA("BillboardGui") or inst:FindFirstAncestorWhichIsA("SurfaceGui")
+	local char = LocalPlayer.Character
+	local onMyCharacter = guiAncestor and char and guiAncestor:IsDescendantOf(char)
+	local lowerName, lowerText = string.lower(inst.Name), string.lower(inst.Text or "")
+	local looksLikePing = string.find(lowerName, "ping", 1, true) ~= nil
+		or string.find(lowerText, "ping", 1, true) ~= nil
+		or string.find(lowerText, "ms", 1, true) ~= nil
+	return (onMyCharacter or looksLikePing) and looksLikePing
+end
+
+local function formatPingText(oldText, val)
+	local numStr = tostring(val)
+	if string.find(oldText, "%d+") then return string.gsub(oldText, "%d+", numStr, 1) end
+	return "Ping: " .. numStr .. "ms"
+end
+
+function TM.applyFakePingToSupportedUi()
+	if not S.fakePingEnabled then return end
+	local char = LocalPlayer.Character
+	if not char then return end
+	for _, desc in ipairs(char:GetDescendants()) do
+		if isPingTextObject(desc) then
+			pcall(function() desc.Text = formatPingText(desc.Text, S.fakePingValue) end)
+		end
+	end
+end
+
+local DEVICE_PRESETS = {
+	iOS = { label = "iOS", osName = "iOS", platform = "iOS", touch = true, console = false },
+	Android = { label = "Android", osName = "Android", platform = "Android", touch = true, console = false },
+	Windows = { label = "Windows", osName = "Windows", platform = "Windows", touch = false, console = false },
+	Linux = { label = "Linux", osName = "Linux", platform = "Linux", touch = false, console = false },
+	macOS = { label = "macOS", osName = "macOS", platform = "macOS", touch = false, console = false },
+	PlayStation = { label = "PlayStation", osName = "PlayStation", platform = "Console", touch = false, console = true },
+	Xbox = { label = "Xbox", osName = "Xbox", platform = "Console", touch = false, console = true },
+}
+TM.DEVICE_PRESETS = DEVICE_PRESETS
+
+local function getDeviceInfo(key)
+	return DEVICE_PRESETS[key] or DEVICE_PRESETS.iOS
+end
+
+local function isDeviceTextObject(inst)
+	if not (inst:IsA("TextLabel") or inst:IsA("TextBox")) or inst.Name == "StatsLabel" then return false end
+	local guiAncestor = inst:FindFirstAncestorWhichIsA("BillboardGui") or inst:FindFirstAncestorWhichIsA("SurfaceGui")
+	local char = LocalPlayer.Character
+	local onMyCharacter = guiAncestor and char and guiAncestor:IsDescendantOf(char)
+	local lowerName, lowerText = string.lower(inst.Name), string.lower(inst.Text or "")
+	local looksLikeDevice = string.find(lowerName, "device", 1, true) ~= nil
+		or string.find(lowerName, "platform", 1, true) ~= nil
+		or string.find(lowerName, "os", 1, true) ~= nil
+		or string.find(lowerText, "ios", 1, true) ~= nil
+		or string.find(lowerText, "android", 1, true) ~= nil
+		or string.find(lowerText, "windows", 1, true) ~= nil
+		or string.find(lowerText, "linux", 1, true) ~= nil
+		or string.find(lowerText, "macos", 1, true) ~= nil
+		or string.find(lowerText, "playstation", 1, true) ~= nil
+		or string.find(lowerText, "xbox", 1, true) ~= nil
+		or string.find(lowerText, "mobile", 1, true) ~= nil
+		or string.find(lowerText, "pc", 1, true) ~= nil
+	return (onMyCharacter or looksLikeDevice) and looksLikeDevice
+end
+
+function TM.applyFakeDeviceToCharacterAndUi()
+	if not S.fakeDeviceEnabled then return end
+	local info = getDeviceInfo(S.fakeDevicePlatform)
+	local char = LocalPlayer.Character
+	if char then
+		pcall(function()
+			char:SetAttribute("Device", info.label)
+			char:SetAttribute("Platform", info.platform)
+			char:SetAttribute("OS", info.osName)
+		end)
+		for _, desc in ipairs(char:GetDescendants()) do
+			if isDeviceTextObject(desc) then
+				pcall(function() desc.Text = info.label end)
+			end
+		end
+	end
+	pcall(function()
+		LocalPlayer:SetAttribute("Device", info.label)
+		LocalPlayer:SetAttribute("Platform", info.platform)
+		LocalPlayer:SetAttribute("OS", info.osName)
+	end)
+end
+
+local deviceHookInstalled = false
+function TM.installDeviceHookIfSupported()
+	if deviceHookInstalled or not hookmetamethod then return end
+	deviceHookInstalled = true
+	pcall(function()
+		local oldNamecall
+		oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+			local method = getnamecallmethod()
+			if S.fakeDeviceEnabled and self == UserInputService and method == "GetPlatform" then
+				local p = S.fakeDevicePlatform
+				if p == "iOS" then return Enum.Platform.IOS end
+				if p == "Android" then return Enum.Platform.Android end
+				if p == "Windows" then return Enum.Platform.Windows end
+				if p == "Linux" then return Enum.Platform.Linux end
+				if p == "macOS" then return Enum.Platform.OSX end
+				if p == "PlayStation" then return Enum.Platform.PS4 end
+				if p == "Xbox" then return Enum.Platform.XBoxOne end
+			end
+			return oldNamecall(self, ...)
+		end)
+	end)
 end
 local S = TM.state
 local T = TM.THEME
@@ -1931,9 +1688,7 @@ function TM.clearEspForPlayer(plr)
 end
 
 function TM.clearAllEsp()
-	for plr in pairs(TM.espObjects) do
-		TM.clearEspForPlayer(plr)
-	end
+	for plr in pairs(TM.espObjects) do TM.clearEspForPlayer(plr) end
 end
 
 local TracerGui = Instance.new("ScreenGui")
@@ -1980,21 +1735,13 @@ local function teleportAlongScreenCenter()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { myChar }
 
-	local farDist = 1000
-	local result = Workspace:Raycast(unitRay.Origin, unitRay.Direction * farDist, params)
-	local destPos = result and (result.Position + Vector3.new(0, 2.2, 0)) or (unitRay.Origin + unitRay.Direction * farDist)
-
+	local result = Workspace:Raycast(unitRay.Origin, unitRay.Direction * 1000, params)
+	local destPos = result and (result.Position + Vector3.new(0, 2.2, 0)) or (unitRay.Origin + unitRay.Direction * 1000)
 	local flatLook = Vector3.new(unitRay.Direction.X, 0, unitRay.Direction.Z)
-	local finalCFrame = (flatLook.Magnitude > 0.001)
-		and CFrame.lookAt(destPos, destPos + flatLook)
-		or CFrame.new(destPos)
+	local finalCFrame = (flatLook.Magnitude > 0.001) and CFrame.lookAt(destPos, destPos + flatLook) or CFrame.new(destPos)
 
-	if myHum then
-		myHum.Sit = false
-		myHum.PlatformStand = false
-	end
-	myRoot.AssemblyLinearVelocity = Vector3.zero
-	myRoot.AssemblyAngularVelocity = Vector3.zero
+	if myHum then myHum.Sit, myHum.PlatformStand = false, false end
+	myRoot.AssemblyLinearVelocity, myRoot.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
 	myRoot.CFrame = finalCFrame
 	pcall(function() myChar:PivotTo(finalCFrame) end)
 end
@@ -2024,8 +1771,7 @@ TM.QuickTPBtn = QuickTPBtn
 local mainPage = TM.pages.Main
 local _, setSpeed = TM.makeToggleRow(mainPage, "Speed", false, function(on)
 	S.speedEnabled = on
-	local char = LocalPlayer.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
 	if hum then hum.WalkSpeed = on and S.speedValue or 16 end
 end)
 TM.setters.speed = setSpeed
@@ -2033,16 +1779,14 @@ TM.setters.speed = setSpeed
 TM.makeSliderCard(mainPage, "Speed", 16, 1000, S.speedValue, "", function(v)
 	S.speedValue = v
 	if S.speedEnabled then
-		local char = LocalPlayer.Character
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
 		if hum then hum.WalkSpeed = S.speedValue end
 	end
 end)
 
 local _, setJump = TM.makeToggleRow(mainPage, "High Jump", false, function(on)
 	S.jumpEnabled = on
-	local char = LocalPlayer.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
 	if hum then TM.applyJumpToHumanoid(hum, on and S.jumpValue or 50) end
 end)
 TM.setters.jump = setJump
@@ -2050,15 +1794,12 @@ TM.setters.jump = setJump
 TM.makeSliderCard(mainPage, "Jump Power", 50, 450, S.jumpValue, "", function(v)
 	S.jumpValue = v
 	if S.jumpEnabled then
-		local char = LocalPlayer.Character
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
 		if hum then TM.applyJumpToHumanoid(hum, S.jumpValue) end
 	end
 end)
 
-local _, setInfJump = TM.makeToggleRow(mainPage, "Infinite Jump", false, function(on)
-	S.infJumpEnabled = on
-end)
+local _, setInfJump = TM.makeToggleRow(mainPage, "Infinite Jump", false, function(on) S.infJumpEnabled = on end)
 TM.setters.infJump = setInfJump
 
 UserInputService.JumpRequest:Connect(function()
@@ -2073,9 +1814,7 @@ UserInputService.JumpRequest:Connect(function()
 	end
 end)
 
-local _, setAntiFall = TM.makeToggleRow(mainPage, "Anti-Fall", false, function(on)
-	S.antiFallEnabled = on
-end)
+local _, setAntiFall = TM.makeToggleRow(mainPage, "Anti-Fall", false, function(on) S.antiFallEnabled = on end)
 TM.setters.antiFall = setAntiFall
 
 local _, setFixLag = TM.makeToggleRow(mainPage, "Fix Lag (Smooth Plastic)", false, function(on)
@@ -2095,17 +1834,6 @@ local _, setIncreaseFps = TM.makeToggleRow(mainPage, "Increase FPS", false, func
 	if on then TM.applyIncreaseFps(true) end
 end)
 TM.setters.increaseFps = setIncreaseFps
-
-_, TM.setFakeFpsInput = TM.makeNumberInputCard(mainPage, "Fake FPS", 1, 10000, S.fakeFpsValue, " FPS", function(v)
-	S.fakeFpsValue = v
-	TM.applyFakeFpsToSupportedHeadUi()
-end)
-
-local _, setFakeFps = TM.makeToggleRow(mainPage, "Fake FPS (Head Map)", false, function(on)
-	S.fakeFpsEnabled = on
-	if on then TM.applyFakeFpsToSupportedHeadUi() end
-end)
-TM.setters.fakeFps = setFakeFps
 
 local tpPage = TM.pages.Teleport
 local _, setTpBtn = TM.makeToggleRow(tpPage, "Activate TP Button", false, function(on)
@@ -2132,10 +1860,7 @@ TM.addCorner(playerListFrame, 20)
 TM.addStroke(playerListFrame, T.StrokeGlass, 1.15, 0.35)
 
 local playerListPad = Instance.new("UIPadding")
-playerListPad.PaddingTop = UDim.new(0, 6)
-playerListPad.PaddingBottom = UDim.new(0, 6)
-playerListPad.PaddingLeft = UDim.new(0, 6)
-playerListPad.PaddingRight = UDim.new(0, 6)
+playerListPad.PaddingTop, playerListPad.PaddingBottom, playerListPad.PaddingLeft, playerListPad.PaddingRight = UDim.new(0, 6), UDim.new(0, 6), UDim.new(0, 6), UDim.new(0, 6)
 playerListPad.Parent = playerListFrame
 
 local playerListLayout = Instance.new("UIListLayout")
@@ -2143,7 +1868,6 @@ playerListLayout.Padding = UDim.new(0, 5)
 playerListLayout.Parent = playerListFrame
 
 local playerRowButtons = {}
-
 local function updatePlayerRowVisuals()
 	for plr, row in pairs(playerRowButtons) do
 		if plr and plr.Parent and row and row.Parent then
@@ -2178,7 +1902,6 @@ local function rebuildPlayerList()
 			row.Parent = playerListFrame
 			TM.addCorner(row, 999)
 			TM.addStroke(row, T.StrokeGlass, 1.1, 0.35)
-
 			row.MouseButton1Click:Connect(function()
 				S.selectedTarget = plr
 				updatePlayerRowVisuals()
@@ -2198,14 +1921,10 @@ Players.PlayerRemoving:Connect(function(plr)
 	rebuildPlayerList()
 end)
 
-local _, setStickFront = TM.makeToggleRow(tpPage, "Stick Front", false, function(on)
-	S.stickFrontEnabled = on
-end)
+local _, setStickFront = TM.makeToggleRow(tpPage, "Stick Front", false, function(on) S.stickFrontEnabled = on end)
 TM.setters.stickFront = setStickFront
 
-local _, setFlingTarget = TM.makeToggleRow(tpPage, "Fling Target", false, function(on)
-	S.flingTargetEnabled = on
-end)
+local _, setFlingTarget = TM.makeToggleRow(tpPage, "Fling Target", false, function(on) S.flingTargetEnabled = on end)
 TM.setters.flingTarget = setFlingTarget
 local S = TM.state
 local T = TM.THEME
@@ -2214,44 +1933,30 @@ local LocalPlayer = TM.LocalPlayer
 local aimPage = TM.pages.Aim
 local _, setAimHead = TM.makeToggleRow(aimPage, "Aim Head (FOV)", false, function(on)
 	S.aimHeadEnabled = on
-	if TM.fovRingFrame then
-		TM.fovRingFrame.Visible = on
-	end
+	if TM.fovRingFrame then TM.fovRingFrame.Visible = on end
 end)
 TM.setters.aimHead = setAimHead
 
 TM.makeSliderCard(aimPage, "Aim FOV", 40, 350, S.aimFov, " px", function(v)
 	S.aimFov = v
-	if TM.fovRingFrame then
-		TM.fovRingFrame.Size = UDim2.new(0, S.aimFov * 2, 0, S.aimFov * 2)
-	end
+	if TM.fovRingFrame then TM.fovRingFrame.Size = UDim2.new(0, S.aimFov * 2, 0, S.aimFov * 2) end
 end)
 
 local _, setCameraFov = TM.makeToggleRow(aimPage, "Custom Camera FOV", false, function(on)
 	S.cameraFovEnabled = on
-	if on then
-		TM.setCameraFovSafe(S.cameraFovDegrees)
-	else
-		TM.setCameraFovSafe(S.defaultCameraFov)
-	end
+	TM.setCameraFovSafe(on and S.cameraFovDegrees or S.defaultCameraFov)
 end)
 TM.setters.cameraFov = setCameraFov
 
 TM.makeSliderCard(aimPage, "Camera FOV (°)", 30, 120, S.cameraFovDegrees, "°", function(v)
 	S.cameraFovDegrees = v
-	if S.cameraFovEnabled then
-		TM.setCameraFovSafe(S.cameraFovDegrees)
-	end
+	if S.cameraFovEnabled then TM.setCameraFovSafe(S.cameraFovDegrees) end
 end)
 
-local _, setWallbang = TM.makeToggleRow(aimPage, "Wallbang", false, function(on)
-	S.wallbangEnabled = on
-end)
+local _, setWallbang = TM.makeToggleRow(aimPage, "Wallbang", false, function(on) S.wallbangEnabled = on end)
 TM.setters.wallbang = setWallbang
 
-local _, setNoclip = TM.makeToggleRow(aimPage, "Noclip", false, function(on)
-	S.noclipEnabled = on
-end)
+local _, setNoclip = TM.makeToggleRow(aimPage, "Noclip", false, function(on) S.noclipEnabled = on end)
 TM.setters.noclip = setNoclip
 
 local _, setEsp = TM.makeToggleRow(aimPage, "ESP Rainbow & Name", false, function(on)
@@ -2263,34 +1968,129 @@ TM.setters.esp = setEsp
 local toolPage = TM.pages["Tool TM"]
 TM.makeTextInputCard(toolPage, "Sound Box ID", "", "Please enter the music ID", function(txt)
 	S.soundIdInput = txt
-	if S.soundBoxEnabled then
-		TM.syncProximitySoundBox()
-	end
+	if S.soundBoxEnabled then TM.syncProximitySoundBox() end
 end)
 
 local _, setSoundBox = TM.makeToggleRow(toolPage, "My Sound Box", false, function(on)
 	S.soundBoxEnabled = on
-	if on then
-		TM.syncProximitySoundBox()
-	else
-		TM.destroyFakeBoxSound()
-	end
+	if on then TM.syncProximitySoundBox() else TM.destroyFakeBoxSound() end
 end)
 TM.setters.soundBox = setSoundBox
 
-local _, setSpam = TM.makeToggleRow(toolPage, "Spam Heavy Remz", false, function(on)
-	S.spamHeavyEnabled = on
-end)
+local _, setSpam = TM.makeToggleRow(toolPage, "Spam Heavy Remz", false, function(on) S.spamHeavyEnabled = on end)
 TM.setters.spam = setSpam
 
-TM.makeSliderCard(toolPage, "Pull Range", 25, 700, S.pullRange, " m", function(v)
-	S.pullRange = v
+TM.makeSliderCard(toolPage, "Pull Range", 25, 700, S.pullRange, " m", function(v) S.pullRange = v end)
+
+local _, setOrbit = TM.makeToggleRow(toolPage, "Pull Orbit", false, function(on) S.pullOrbitEnabled = on end)
+TM.setters.orbit = setOrbit
+
+local fakeFpsPage = TM.pages["Fake FPS"]
+_, TM.setFakeFpsInput = TM.makeNumberInputCard(fakeFpsPage, "Fake FPS", 1, 10000, S.fakeFpsValue, " FPS", function(v)
+	S.fakeFpsValue = v
+	TM.applyFakeFpsToSupportedHeadUi()
 end)
 
-local _, setOrbit = TM.makeToggleRow(toolPage, "Pull Orbit", false, function(on)
-	S.pullOrbitEnabled = on
+local _, setFakeFps = TM.makeToggleRow(fakeFpsPage, "Fake FPS (Head Map)", false, function(on)
+	S.fakeFpsEnabled = on
+	if on then TM.applyFakeFpsToSupportedHeadUi() end
 end)
-TM.setters.orbit = setOrbit
+TM.setters.fakeFps = setFakeFps
+
+TM.makeNoteCard(fakeFpsPage, "Note: This is only for use in maps that display FPS")
+
+_, TM.setFakePingInput = TM.makeNumberInputCard(fakeFpsPage, "Fake Ping", 1, 999, S.fakePingValue, " ms", function(v)
+	S.fakePingValue = v
+	TM.applyFakePingToSupportedUi()
+end)
+
+local _, setFakePing = TM.makeToggleRow(fakeFpsPage, "Fake Ping (ms)", false, function(on)
+	S.fakePingEnabled = on
+	if on then TM.applyFakePingToSupportedUi() end
+end)
+TM.setters.fakePing = setFakePing
+
+local fakeDevicePage = TM.pages["Fake Device"]
+local devicePickerFrame = Instance.new("Frame")
+devicePickerFrame.Size = UDim2.new(1, -2, 0, 68)
+devicePickerFrame.BackgroundColor3 = T.GlassRow
+devicePickerFrame.BackgroundTransparency = T.GlassRowAlpha
+devicePickerFrame.BorderSizePixel = 0
+devicePickerFrame.Parent = fakeDevicePage
+TM.addCorner(devicePickerFrame, 18)
+TM.addStroke(devicePickerFrame, T.StrokeGlass, 1.15, 0.35)
+
+local deviceHeaderLbl = Instance.new("TextLabel")
+deviceHeaderLbl.Size = UDim2.new(1, -16, 0, 18)
+deviceHeaderLbl.Position = UDim2.new(0, 12, 0, 4)
+deviceHeaderLbl.BackgroundTransparency = 1
+deviceHeaderLbl.Text = "Device Format"
+deviceHeaderLbl.TextColor3 = T.TextDark
+deviceHeaderLbl.TextSize = 11
+deviceHeaderLbl.Font = Enum.Font.GothamBold
+deviceHeaderLbl.TextXAlignment = Enum.TextXAlignment.Left
+deviceHeaderLbl.Parent = devicePickerFrame
+
+local deviceGrid = Instance.new("Frame")
+deviceGrid.Size = UDim2.new(1, -16, 0, 42)
+deviceGrid.Position = UDim2.new(0, 8, 0, 22)
+deviceGrid.BackgroundTransparency = 1
+deviceGrid.Parent = devicePickerFrame
+
+local gridLayout = Instance.new("UIGridLayout")
+gridLayout.CellSize = UDim2.new(0.24, -2, 0, 19)
+gridLayout.CellPadding = UDim2.new(0, 4, 0, 4)
+gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+gridLayout.Parent = deviceGrid
+
+local deviceOrder = { "iOS", "Android", "Windows", "Linux", "macOS", "PlayStation", "Xbox" }
+local deviceButtons = {}
+
+local function refreshDeviceButtons()
+	for name, btn in pairs(deviceButtons) do
+		local selected = (S.fakeDevicePlatform == name)
+		btn.BackgroundColor3 = selected and T.AccentBlue or Color3.fromRGB(255, 255, 255)
+		btn.BackgroundTransparency = selected and 0.14 or 0.45
+		btn.TextColor3 = selected and T.TextLight or T.TextDark
+	end
+end
+
+for i, devName in ipairs(deviceOrder) do
+	local btn = Instance.new("TextButton")
+	btn.LayoutOrder = i
+	btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	btn.BackgroundTransparency = 0.45
+	btn.BorderSizePixel = 0
+	btn.AutoButtonColor = false
+	btn.Text = devName
+	btn.TextColor3 = T.TextDark
+	btn.TextSize = 10
+	btn.Font = Enum.Font.GothamBold
+	btn.TextTruncate = Enum.TextTruncate.AtEnd
+	btn.Parent = deviceGrid
+	TM.addCorner(btn, 999)
+	TM.addStroke(btn, T.StrokeGlass, 1, 0.35)
+	btn.Activated:Connect(function()
+		S.fakeDevicePlatform = devName
+		refreshDeviceButtons()
+		TM.bubblePop(btn)
+		if S.fakeDeviceEnabled then
+			TM.installDeviceHookIfSupported()
+			TM.applyFakeDeviceToCharacterAndUi()
+		end
+	end)
+	deviceButtons[devName] = btn
+end
+refreshDeviceButtons()
+
+local _, setFakeDevice = TM.makeToggleRow(fakeDevicePage, "Fake Device / OS", false, function(on)
+	S.fakeDeviceEnabled = on
+	if on then
+		TM.installDeviceHookIfSupported()
+		TM.applyFakeDeviceToCharacterAndUi()
+	end
+end)
+TM.setters.fakeDevice = setFakeDevice
 
 local resetBtn = Instance.new("TextButton")
 resetBtn.Size = UDim2.new(1, -2, 0, 36)
@@ -2313,8 +2113,7 @@ resetBtn.Activated:Connect(function()
 	TM.destroyFakeBoxSound()
 	TM.applyShaderTimePreset(nil)
 	TM.setCameraFovSafe(S.defaultCameraFov)
-	local char = LocalPlayer.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
 	if hum then
 		hum.WalkSpeed = 16
 		TM.applyJumpToHumanoid(hum, 50)
@@ -2330,37 +2129,15 @@ local function selectTimeTheme(presetKey, enabledState)
 		if k ~= presetKey then fn(false) end
 	end
 	themeLock = false
-	if enabledState then
-		TM.applyShaderTimePreset(presetKey)
-	else
-		TM.applyShaderTimePreset(nil)
-	end
+	TM.applyShaderTimePreset(enabledState and presetKey or nil)
 end
 
-local _, setDaytime = TM.makeToggleRow(themePage, "Daytime", false, function(on)
-	selectTimeTheme("Daytime", on)
-end)
-TM.themeSetters.Daytime = setDaytime
-
-local _, setSunset = TM.makeToggleRow(themePage, "Sunset", false, function(on)
-	selectTimeTheme("Sunset", on)
-end)
-TM.themeSetters.Sunset = setSunset
-
-local _, setNight = TM.makeToggleRow(themePage, "Night", false, function(on)
-	selectTimeTheme("Night", on)
-end)
-TM.themeSetters.Night = setNight
-
-local _, setCloudy = TM.makeToggleRow(themePage, "Cloudy", false, function(on)
-	selectTimeTheme("Cloudy", on)
-end)
-TM.themeSetters.Cloudy = setCloudy
-
-local _, setShore = TM.makeToggleRow(themePage, "Shore", false, function(on)
-	selectTimeTheme("Shore", on)
-end)
-TM.themeSetters.Shore = setShore
+for _, presetName in ipairs({ "Daytime", "Sunset", "Night", "Cloudy", "Shore" }) do
+	local _, setter = TM.makeToggleRow(themePage, presetName, false, function(on)
+		selectTimeTheme(presetName, on)
+	end)
+	TM.themeSetters[presetName] = setter
+end
 
 local resetThemeBtn = Instance.new("TextButton")
 resetThemeBtn.Size = UDim2.new(1, -2, 0, 36)
@@ -2401,8 +2178,7 @@ function TM.getBestTargetInFov()
 	local cam = Workspace.CurrentCamera
 	if not cam then return nil end
 	local center = Vector2.new(cam.ViewportSize.X * 0.5, cam.ViewportSize.Y * 0.5)
-	local bestHead = nil
-	local bestDist = S.aimFov
+	local bestHead, bestDist = nil, S.aimFov
 
 	for _, plr in ipairs(Players:GetPlayers()) do
 		if plr ~= LocalPlayer and plr.Character then
@@ -2411,21 +2187,18 @@ function TM.getBestTargetInFov()
 			if head and hum and hum.Health > 0 then
 				local screenPos, onScreen = cam:WorldToViewportPoint(head.Position)
 				if onScreen and screenPos.Z > 0 then
-					local pt = Vector2.new(screenPos.X, screenPos.Y)
-					local d = (pt - center).Magnitude
+					local d = (Vector2.new(screenPos.X, screenPos.Y) - center).Magnitude
 					if d <= bestDist then
 						local clearLine = true
 						if not S.wallbangEnabled then
 							local params = RaycastParams.new()
 							params.FilterType = Enum.RaycastFilterType.Exclude
 							params.FilterDescendantsInstances = { LocalPlayer.Character, plr.Character }
-							local hit = Workspace:Raycast(cam.CFrame.Position, head.Position - cam.CFrame.Position, params)
-							if hit then clearLine = false end
+							if Workspace:Raycast(cam.CFrame.Position, head.Position - cam.CFrame.Position, params) then
+								clearLine = false
+							end
 						end
-						if clearLine then
-							bestDist = d
-							bestHead = head
-						end
+						if clearLine then bestDist, bestHead = d, head end
 					end
 				end
 			end
@@ -2440,9 +2213,7 @@ TM.pulledCollisionCache = TM.pulledCollisionCache or {}
 
 local function isCharacterPart(part)
 	for _, plr in ipairs(Players:GetPlayers()) do
-		if plr.Character and part:IsDescendantOf(plr.Character) then
-			return true
-		end
+		if plr.Character and part:IsDescendantOf(plr.Character) then return true end
 	end
 	return false
 end
@@ -2452,8 +2223,7 @@ local function isVehicleSeatPart(part)
 end
 
 local function trackPotentialGravityPart(inst)
-	if not inst or not inst:IsA("BasePart") then return end
-	if inst.Name == "Terrain" or inst:IsDescendantOf(Workspace.Terrain) then return end
+	if not inst or not inst:IsA("BasePart") or inst.Name == "Terrain" or inst:IsDescendantOf(Workspace.Terrain) then return end
 	if inst.Anchored or TM.unanchoredLookup[inst] then return end
 	TM.unanchoredLookup[inst] = true
 	table.insert(TM.unanchoredParts, inst)
@@ -2461,13 +2231,9 @@ end
 
 local function untrackGravityPart(inst)
 	if not TM.unanchoredLookup[inst] then return end
-	TM.unanchoredLookup[inst] = nil
-	TM.pulledCollisionCache[inst] = nil
+	TM.unanchoredLookup[inst], TM.pulledCollisionCache[inst] = nil, nil
 	for i = #TM.unanchoredParts, 1, -1 do
-		if TM.unanchoredParts[i] == inst then
-			table.remove(TM.unanchoredParts, i)
-			break
-		end
+		if TM.unanchoredParts[i] == inst then table.remove(TM.unanchoredParts, i) break end
 	end
 end
 
@@ -2487,8 +2253,7 @@ end
 task.spawn(function()
 	local okList, all = pcall(function() return Workspace:GetDescendants() end)
 	if not okList or not all then return end
-	local maxInit = math.min(#all, 2500)
-	for i = 1, maxInit do
+	for i = 1, math.min(#all, 2500) do
 		trackPotentialGravityPart(all[i])
 		if i % 350 == 0 then task.wait() end
 	end
@@ -2502,18 +2267,13 @@ Workspace.DescendantRemoving:Connect(function(inst)
 	if TM.unanchoredLookup[inst] then untrackGravityPart(inst) end
 end)
 
-local lastRemoteScan = 0
-local lastFakeFpsBroadcast = 0
-local lastFullPartRefresh = 0
-local cachedRemotes = {}
-local spamPulseTimer = 0
-local orbitAngle = 0
+local lastRemoteScan, lastFakeFpsBroadcast, lastFullPartRefresh = 0, 0, 0
+local cachedRemotes, spamPulseTimer, orbitAngle = {}, 0, 0
 
 local function refreshAllUnanchoredParts()
 	local okList, all = pcall(function() return Workspace:GetDescendants() end)
 	if not okList or not all then return end
-	local maxScan = math.min(#all, 2500)
-	for i = 1, maxScan do
+	for i = 1, math.min(#all, 2500) do
 		local inst = all[i]
 		if inst and inst:IsA("BasePart") and not inst.Anchored and not TM.unanchoredLookup[inst] and inst.Name ~= "Terrain" then
 			TM.unanchoredLookup[inst] = true
@@ -2524,19 +2284,12 @@ end
 
 local function refreshSpamRemotes()
 	local list = {}
-	local keywords = {
-		"heavy", "remz", "skill", "atk", "attack", "hit", "damage",
-		"swing", "punch", "shoot", "fire", "use", "item", "tool",
-		"drop", "spawn", "throw", "equip", "action", "ability", "cast"
-	}
+	local keywords = { "heavy", "remz", "skill", "atk", "attack", "hit", "damage", "swing", "punch", "shoot", "fire", "use", "item", "tool", "drop", "spawn", "throw", "equip", "action", "ability", "cast" }
 	for _, desc in ipairs(game:GetDescendants()) do
 		if desc:IsA("RemoteEvent") or desc:IsA("RemoteFunction") then
 			local lowerName = string.lower(desc.Name)
 			for _, kw in ipairs(keywords) do
-				if string.find(lowerName, kw, 1, true) then
-					table.insert(list, desc)
-					break
-				end
+				if string.find(lowerName, kw, 1, true) then table.insert(list, desc) break end
 			end
 			if #list >= 65 then break end
 		end
@@ -2555,9 +2308,7 @@ end
 RunService.Stepped:Connect(function()
 	if (S.noclipEnabled or S.flingTargetEnabled) and LocalPlayer.Character then
 		for _, part in ipairs(LocalPlayer.Character:GetDescendants()) do
-			if part:IsA("BasePart") then
-				part.CanCollide = false
-			end
+			if part:IsA("BasePart") then part.CanCollide = false end
 		end
 	end
 end)
@@ -2574,22 +2325,10 @@ RunService.Heartbeat:Connect(function(dt)
 			if S.lockedLatitude ~= nil then Lighting.GeographicLatitude = S.lockedLatitude end
 		end)
 	end
-
-	if S.activeThemePreset then
-		TM.updateGroundBounceFollow()
-	end
-
-	if S.soundBoxEnabled then
-		TM.syncProximitySoundBox()
-	end
-
-	if hum and S.speedEnabled and hum.WalkSpeed ~= S.speedValue then
-		hum.WalkSpeed = S.speedValue
-	end
-
-	if hum and S.jumpEnabled then
-		TM.applyJumpToHumanoid(hum, S.jumpValue)
-	end
+	if S.activeThemePreset then TM.updateGroundBounceFollow() end
+	if S.soundBoxEnabled then TM.syncProximitySoundBox() end
+	if hum and S.speedEnabled and hum.WalkSpeed ~= S.speedValue then hum.WalkSpeed = S.speedValue end
+	if hum and S.jumpEnabled then TM.applyJumpToHumanoid(hum, S.jumpValue) end
 
 	if S.fakeFpsEnabled then
 		TM.applyFakeFpsToSupportedHeadUi()
@@ -2598,15 +2337,12 @@ RunService.Heartbeat:Connect(function(dt)
 			broadcastFakeFpsRemotes(S.fakeFpsValue)
 		end
 	end
+	if S.fakePingEnabled then TM.applyFakePingToSupportedUi() end
+	if S.fakeDeviceEnabled then TM.applyFakeDeviceToCharacterAndUi() end
 
 	if S.brightMapEnabled and Lighting.ClockTime ~= 14 then
-		pcall(function()
-			Lighting.ClockTime = 14
-			Lighting.Brightness = 2.6
-			Lighting.GlobalShadows = false
-		end)
+		pcall(function() Lighting.ClockTime, Lighting.Brightness, Lighting.GlobalShadows = 14, 2.6, false end)
 	end
-
 	if S.antiFallEnabled and root and root.AssemblyLinearVelocity.Y < -85 then
 		root.AssemblyLinearVelocity = Vector3.new(root.AssemblyLinearVelocity.X, -35, root.AssemblyLinearVelocity.Z)
 	end
@@ -2617,9 +2353,8 @@ RunService.Heartbeat:Connect(function(dt)
 		if anchorPart then
 			local facePos = anchorPart.Position + anchorPart.CFrame.LookVector * 3.0
 			local stickCF = CFrame.lookAt(facePos, Vector3.new(anchorPart.Position.X, facePos.Y, anchorPart.Position.Z))
-			if hum then hum.Sit = false hum.PlatformStand = false end
-			root.AssemblyLinearVelocity = Vector3.zero
-			root.AssemblyAngularVelocity = Vector3.zero
+			if hum then hum.Sit, hum.PlatformStand = false, false end
+			root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
 			root.CFrame = stickCF
 			pcall(function() char:PivotTo(stickCF) end)
 		end
@@ -2630,74 +2365,44 @@ RunService.Heartbeat:Connect(function(dt)
 		if tRoot then
 			S.flingSpinAngle += dt * 85
 			local wave = math.sin(S.flingSpinAngle * 0.7)
-			local offset = Vector3.new(
-				math.cos(S.flingSpinAngle) * 1.1,
-				wave * 1.1,
-				math.sin(S.flingSpinAngle) * 1.1
-			)
-			local slamPos = tRoot.Position + offset + (tRoot.AssemblyLinearVelocity * 0.045)
-			local slamCF = CFrame.new(slamPos)
-				* CFrame.Angles(S.flingSpinAngle * 2.2, S.flingSpinAngle * 3.1, math.rad(75 * wave))
+			local slamPos = tRoot.Position + Vector3.new(math.cos(S.flingSpinAngle) * 1.1, wave * 1.1, math.sin(S.flingSpinAngle) * 1.1) + (tRoot.AssemblyLinearVelocity * 0.045)
+			local slamCF = CFrame.new(slamPos) * CFrame.Angles(S.flingSpinAngle * 2.2, S.flingSpinAngle * 3.1, math.rad(75 * wave))
 			if hum then hum.Sit = false end
 			root.CFrame = slamCF
 			pcall(function() char:PivotTo(slamCF) end)
-			local flingDir = Vector3.new(
-				math.cos(S.flingSpinAngle) * 0.95,
-				1.85,
-				math.sin(S.flingSpinAngle) * 0.95
-			).Unit
-			root.AssemblyLinearVelocity = flingDir * 380
+			root.AssemblyLinearVelocity = Vector3.new(math.cos(S.flingSpinAngle) * 0.95, 1.85, math.sin(S.flingSpinAngle) * 0.95).Unit * 380
 			root.AssemblyAngularVelocity = Vector3.new(1100, 1400, 1100)
 		end
 	end
 
 	if S.pullOrbitEnabled and root and char then
 		pcall(function()
-			LocalPlayer.SimulationRadius = 10000
-			LocalPlayer.MaximumSimulationRadius = 10000
-		end)
-		pcall(function()
+			LocalPlayer.SimulationRadius, LocalPlayer.MaximumSimulationRadius = 10000, 10000
 			if sethiddenproperty then
 				sethiddenproperty(LocalPlayer, "SimulationRadius", 10000)
 				sethiddenproperty(LocalPlayer, "MaximumSimulationRadius", 10000)
 			end
 		end)
-
 		if now - lastFullPartRefresh >= 3.0 then
 			lastFullPartRefresh = now
 			refreshAllUnanchoredParts()
 		end
-
 		orbitAngle += dt * 7.5
-		local rootPos = root.Position
-		local pulledCount = 0
-
+		local rootPos, pulledCount = root.Position, 0
 		for i = #TM.unanchoredParts, 1, -1 do
 			local obj = TM.unanchoredParts[i]
 			if not obj or not obj.Parent or obj.Anchored then
-				TM.unanchoredLookup[obj] = nil
-				TM.pulledCollisionCache[obj] = nil
+				TM.unanchoredLookup[obj], TM.pulledCollisionCache[obj] = nil, nil
 				table.remove(TM.unanchoredParts, i)
 			elseif not obj:IsDescendantOf(char) and not isCharacterPart(obj) and not isVehicleSeatPart(obj) then
-				local dist = (rootPos - obj.Position).Magnitude
-				if dist <= S.pullRange then
+				if (rootPos - obj.Position).Magnitude <= S.pullRange then
 					pulledCount += 1
-					if TM.pulledCollisionCache[obj] == nil then
-						TM.pulledCollisionCache[obj] = obj.CanCollide
-					end
-					pcall(function()
-						obj.CanCollide = false
-						obj.Massless = true
-					end)
-					local ringIdx = pulledCount % 6
-					local ringRadius = 6.5 + (ringIdx * 3.2)
+					if TM.pulledCollisionCache[obj] == nil then TM.pulledCollisionCache[obj] = obj.CanCollide end
+					pcall(function() obj.CanCollide, obj.Massless = false, true end)
+					local ringRadius = 6.5 + ((pulledCount % 6) * 3.2)
 					local heightOffset = 1.5 + ((pulledCount % 7) * 1.8)
 					local theta = orbitAngle + (pulledCount * 0.38)
-					local desiredPos = rootPos + Vector3.new(
-						math.cos(theta) * ringRadius,
-						heightOffset,
-						math.sin(theta) * ringRadius
-					)
+					local desiredPos = rootPos + Vector3.new(math.cos(theta) * ringRadius, heightOffset, math.sin(theta) * ringRadius)
 					local vel = (desiredPos - obj.Position) * 24
 					if vel.Magnitude > 260 then vel = vel.Unit * 260 end
 					pcall(function()
@@ -2706,10 +2411,7 @@ RunService.Heartbeat:Connect(function(dt)
 						local bv = obj:FindFirstChild("TM_Pull_BV")
 						if not bv then
 							bv = Instance.new("BodyVelocity")
-							bv.Name = "TM_Pull_BV"
-							bv.MaxForce = Vector3.new(1e7, 1e7, 1e7)
-							bv.P = 12000
-							bv.Parent = obj
+							bv.Name, bv.MaxForce, bv.P, bv.Parent = "TM_Pull_BV", Vector3.new(1e7, 1e7, 1e7), 12000, obj
 						end
 						bv.Velocity = vel
 					end)
@@ -2730,18 +2432,13 @@ RunService.Heartbeat:Connect(function(dt)
 			spamPulseTimer = 0
 			if char then
 				for _, child in ipairs(char:GetChildren()) do
-					if child:IsA("Tool") then
-						pcall(function() child:Activate() end)
-					end
+					if child:IsA("Tool") then pcall(function() child:Activate() end) end
 				end
 			end
 			for _, remote in ipairs(cachedRemotes) do
 				if remote and remote.Parent then
-					if remote:IsA("RemoteEvent") then
-						pcall(function() remote:FireServer() end)
-					elseif remote:IsA("RemoteFunction") then
-						task.spawn(function() pcall(function() remote:InvokeServer() end) end)
-					end
+					if remote:IsA("RemoteEvent") then pcall(function() remote:FireServer() end)
+					elseif remote:IsA("RemoteFunction") then task.spawn(function() pcall(function() remote:InvokeServer() end) end) end
 				end
 			end
 		end
@@ -2754,11 +2451,10 @@ local RunService = TM.Services.RunService
 local Stats = TM.Services.Stats
 local LocalPlayer = TM.LocalPlayer
 
-local fpsCounter = 0
-local fpsTimer = 0
-local statsBubbleClock = 0
+local fpsCounter, fpsTimer, statsBubbleClock = 0, 0, 0
 
 local function getPingMs()
+	if S.fakePingEnabled then return math.max(0, math.floor(tonumber(S.fakePingValue) or 0)) end
 	local pingVal = 0
 	pcall(function()
 		local net = Stats and Stats:FindFirstChild("Network")
@@ -2771,9 +2467,7 @@ end
 local function getMemoryMb()
 	local memMb = 0
 	pcall(function()
-		if Stats and Stats.GetTotalMemoryUsageMb then
-			memMb = math.max(0, math.floor(Stats:GetTotalMemoryUsageMb() + 0.5))
-		end
+		if Stats and Stats.GetTotalMemoryUsageMb then memMb = math.max(0, math.floor(Stats:GetTotalMemoryUsageMb() + 0.5)) end
 	end)
 	return memMb
 end
@@ -2791,19 +2485,16 @@ RunService.RenderStepped:Connect(function(dt)
 	statsBubbleClock += dt
 
 	if statsScale and TM.TopStatsBar and TM.TopStatsBar.Visible then
-		local pulse = 1 + (math.sin(statsBubbleClock * 2.4) * 0.014)
-		statsScale.Scale = pulse
+		statsScale.Scale = 1 + (math.sin(statsBubbleClock * 2.4) * 0.014)
 	end
 
 	if fpsTimer >= 0.5 then
-		local fpsNow = math.max(1, math.floor(fpsCounter / fpsTimer + 0.5))
-		local pingNow = getPingMs()
-		local memNow = getMemoryMb()
+		local fpsNow = S.fakeFpsEnabled and math.max(1, math.floor(tonumber(S.fakeFpsValue) or 60)) or math.max(1, math.floor(fpsCounter / fpsTimer + 0.5))
 		if TM.StatsLabel then
-			TM.StatsLabel.Text = string.format("FPS %d • %dms • %dMB", fpsNow, pingNow, memNow)
+			local devTag = S.fakeDeviceEnabled and (" • " .. tostring(S.fakeDevicePlatform)) or ""
+			TM.StatsLabel.Text = string.format("FPS %d • %dms • %dMB%s", fpsNow, getPingMs(), getMemoryMb(), devTag)
 		end
-		fpsCounter = 0
-		fpsTimer = 0
+		fpsCounter, fpsTimer = 0, 0
 	end
 
 	local cam = Workspace.CurrentCamera
@@ -2811,16 +2502,13 @@ RunService.RenderStepped:Connect(function(dt)
 		if S.cameraFovEnabled then
 			local curFov = 70
 			pcall(function() curFov = cam.FieldOfView end)
-			if math.abs(curFov - S.cameraFovDegrees) > 0.1 then
-				TM.setCameraFovSafe(S.cameraFovDegrees)
-			end
+			if math.abs(curFov - S.cameraFovDegrees) > 0.1 then TM.setCameraFovSafe(S.cameraFovDegrees) end
 		else
 			pcall(function() S.defaultCameraFov = cam.FieldOfView end)
 		end
 	end
 
 	local center = cam and Vector2.new(cam.ViewportSize.X * 0.5, cam.ViewportSize.Y * 0.5) or Vector2.zero
-
 	if TM.fovRingFrame then
 		TM.fovRingFrame.Visible = S.aimHeadEnabled
 		TM.fovRingFrame.Size = UDim2.new(0, S.aimFov * 2, 0, S.aimFov * 2)
@@ -2829,17 +2517,11 @@ RunService.RenderStepped:Connect(function(dt)
 
 	if S.aimHeadEnabled and cam then
 		local head = TM.getBestTargetInFov()
-		if head then
-			pcall(function()
-				cam.CFrame = CFrame.lookAt(cam.CFrame.Position, head.Position)
-			end)
-		end
+		if head then pcall(function() cam.CFrame = CFrame.lookAt(cam.CFrame.Position, head.Position) end) end
 	end
 
 	if S.espEnabled then
-		local hue = (tick() * 0.25) % 1
-		local rainbowColor = Color3.fromHSV(hue, 0.85, 1)
-
+		local rainbowColor = Color3.fromHSV((tick() * 0.25) % 1, 0.85, 1)
 		for _, plr in ipairs(Players:GetPlayers()) do
 			if plr ~= LocalPlayer and plr.Character then
 				local head = plr.Character:FindFirstChild("Head")
@@ -2848,31 +2530,18 @@ RunService.RenderStepped:Connect(function(dt)
 					local data = TM.espObjects[plr]
 					if not data then
 						local hl = Instance.new("Highlight")
-						hl.FillTransparency = 0.7
-						hl.OutlineTransparency = 0
-						hl.Parent = plr.Character
+						hl.FillTransparency, hl.OutlineTransparency, hl.Parent = 0.7, 0, plr.Character
 
 						local bb = Instance.new("BillboardGui")
-						bb.Size = UDim2.new(0, 140, 0, 24)
-						bb.StudsOffset = Vector3.new(0, 2.4, 0)
-						bb.AlwaysOnTop = true
-						bb.Parent = head
+						bb.Size, bb.StudsOffset, bb.AlwaysOnTop, bb.Parent = UDim2.new(0, 140, 0, 24), Vector3.new(0, 2.4, 0), true, head
 
 						local lbl = Instance.new("TextLabel")
-						lbl.Size = UDim2.new(1, 0, 1, 0)
-						lbl.BackgroundTransparency = 1
-						lbl.Font = Enum.Font.GothamBold
-						lbl.TextSize = 12
-						lbl.TextStrokeTransparency = 0.2
-						lbl.Parent = bb
+						lbl.Size, lbl.BackgroundTransparency, lbl.Font, lbl.TextSize, lbl.TextStrokeTransparency, lbl.Parent = UDim2.new(1, 0, 1, 0), 1, Enum.Font.GothamBold, 12, 0.2, bb
 
 						data = { highlight = hl, billboard = bb, label = lbl }
 						TM.espObjects[plr] = data
 					end
-
-					data.highlight.FillColor = rainbowColor
-					data.highlight.OutlineColor = rainbowColor
-					data.label.TextColor3 = rainbowColor
+					data.highlight.FillColor, data.highlight.OutlineColor, data.label.TextColor3 = rainbowColor, rainbowColor, rainbowColor
 					local distStuds = 0
 					if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
 						distStuds = math.floor((head.Position - LocalPlayer.Character.HumanoidRootPart.Position).Magnitude)
@@ -2957,9 +2626,7 @@ task.spawn(function()
 	tween:Play()
 	tween.Completed:Wait()
 
-	if stepConn then
-		stepConn:Disconnect()
-	end
+	if stepConn then stepConn:Disconnect() end
 
 	BarFill.Size = UDim2.new(1, 0, 1, 0)
 	PercentText.Text = "100%"
