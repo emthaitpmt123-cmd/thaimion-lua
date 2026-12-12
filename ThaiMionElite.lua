@@ -612,6 +612,7 @@ end
 local T = TM.THEME
 local TweenService = TM.Services.TweenService
 local RunService = TM.Services.RunService
+local Workspace = TM.Services.Workspace
 
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "ThaiMionElite_LiquidGlass"
@@ -639,10 +640,10 @@ StatsGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 StatsGui.Parent = TM.PGui
 TM.StatsGui = StatsGui
 
-local TOP_PILL_POS = UDim2.new(0.5, -52, 0, 48)
+local PILL_Y = 46
+local TOP_PILL_POS = UDim2.new(0.5, 0, 0, PILL_Y)
 local TOP_PILL_SIZE = UDim2.new(0, 104, 0, 28)
 local FULL_SIZE = UDim2.new(0, 504, 0, 326)
-local OPEN_DEFAULT_POS = UDim2.new(0.5, -252, 0, 64)
 
 local TopStatsBar = Instance.new("TextButton")
 TopStatsBar.Name = "TopStatsBar"
@@ -683,7 +684,8 @@ end)
 function TM.showSuccessBanner(titleText, subText)
 	local banner = Instance.new("Frame")
 	banner.Size = UDim2.new(0, 310, 0, 50)
-	banner.Position = UDim2.new(0.5, -155, 0, -70)
+	banner.AnchorPoint = Vector2.new(0.5, 0)
+	banner.Position = UDim2.new(0.5, 0, 0, -70)
 	banner.BackgroundColor3 = T.GlassMain
 	banner.BackgroundTransparency = 0.52
 	banner.BorderSizePixel = 0
@@ -723,24 +725,30 @@ function TM.showSuccessBanner(titleText, subText)
 	subLbl.Parent = banner
 
 	local slideIn = TweenService:Create(banner, TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-		Position = UDim2.new(0.5, -155, 0, 46),
+		Position = UDim2.new(0.5, 0, 0, 46),
 	})
 	slideIn:Play()
 	slideIn.Completed:Wait()
 	task.wait(1.65)
 	local slideOut = TweenService:Create(banner, TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
-		Position = UDim2.new(0.5, -155, 0, -70),
+		Position = UDim2.new(0.5, 0, 0, -70),
 	})
 	slideOut:Play()
 	slideOut.Completed:Wait()
 	banner:Destroy()
 end
 
+local function getCenterX()
+	local cam = Workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+	return math.floor(vp.X * 0.5 + 0.5)
+end
+
 local MainFrame = Instance.new("Frame")
 MainFrame.Name = "MainFrame"
-MainFrame.AnchorPoint = Vector2.new(0, 0)
+MainFrame.AnchorPoint = Vector2.new(0.5, 0)
 MainFrame.Size = TOP_PILL_SIZE
-MainFrame.Position = TOP_PILL_POS
+MainFrame.Position = UDim2.new(0, getCenterX(), 0, PILL_Y)
 MainFrame.BackgroundColor3 = T.GlassMain
 MainFrame.BackgroundTransparency = T.GlassMainAlpha
 MainFrame.BorderSizePixel = 0
@@ -749,12 +757,13 @@ MainFrame.Active = true
 MainFrame.Visible = false
 MainFrame.Parent = ScreenGui
 local mainCorner = TM.addCorner(MainFrame, 999)
-local mainStroke = TM.addStroke(MainFrame, T.StrokeGlass, 1.5, 0.16)
+TM.addStroke(MainFrame, T.StrokeGlass, 1.5, 0.16)
 local mainSheen = TM.addGlassSheen(MainFrame, 24)
 TM.MainFrame = MainFrame
 
 local isMenuOpen = false
-local savedOpenPos = OPEN_DEFAULT_POS
+local hasCustomDragPos = false
+local savedOpenPos = UDim2.new(0, getCenterX(), 0, 62)
 
 local morphState = {
 	active = false,
@@ -763,16 +772,16 @@ local morphState = {
 	h = TOP_PILL_SIZE.Y.Offset,
 	vw = 0,
 	vh = 0,
-	x = TOP_PILL_POS.X.Offset,
-	y = TOP_PILL_POS.Y.Offset,
+	x = getCenterX(),
+	y = PILL_Y,
 	vx = 0,
 	vy = 0,
 	r = 999,
 	vr = 0,
 	targetW = TOP_PILL_SIZE.X.Offset,
 	targetH = TOP_PILL_SIZE.Y.Offset,
-	targetX = TOP_PILL_POS.X.Offset,
-	targetY = TOP_PILL_POS.Y.Offset,
+	targetX = getCenterX(),
+	targetY = PILL_Y,
 	targetR = 999,
 }
 
@@ -867,15 +876,23 @@ ContentArea.Parent = InnerBody
 
 RunService.RenderStepped:Connect(function(dt)
 	if not morphState.active then
+		if not isMenuOpen and MainFrame.Visible then
+			local cx = getCenterX()
+			if math.abs(MainFrame.Position.X.Offset - cx) > 1 or MainFrame.Position.Y.Offset ~= PILL_Y then
+				MainFrame.AnchorPoint = Vector2.new(0.5, 0)
+				MainFrame.Position = UDim2.new(0, cx, 0, PILL_Y)
+			end
+		end
 		return
 	end
-	local stepDt = math.min(dt, 0.05)
-	local kSize = 175
-	local dSize = 12.8
-	local kPos = 195
-	local dPos = 13.5
-	local kRad = 210
-	local dRad = 15.0
+
+	local stepDt = math.min(dt, 0.033)
+	local kSize = 240
+	local dSize = 15.5
+	local kPos = 250
+	local dPos = 16.0
+	local kRad = 260
+	local dRad = 17.0
 
 	morphState.vw = (morphState.vw + (morphState.targetW - morphState.w) * kSize * stepDt) * math.exp(-dSize * stepDt)
 	morphState.w = morphState.w + morphState.vw * stepDt
@@ -894,16 +911,21 @@ RunService.RenderStepped:Connect(function(dt)
 
 	local curR = math.clamp(morphState.r, 24, 999)
 	mainCorner.CornerRadius = UDim.new(0, math.floor(curR + 0.5))
-	MainFrame.Size = UDim2.new(0, math.max(TOP_PILL_SIZE.X.Offset, math.floor(morphState.w + 0.5)), 0, math.max(TOP_PILL_SIZE.Y.Offset, math.floor(morphState.h + 0.5)))
+	MainFrame.Size = UDim2.new(
+		0,
+		math.max(TOP_PILL_SIZE.X.Offset, math.floor(morphState.w + 0.5)),
+		0,
+		math.max(TOP_PILL_SIZE.Y.Offset, math.floor(morphState.h + 0.5))
+	)
 	MainFrame.Position = UDim2.new(0, math.floor(morphState.x + 0.5), 0, math.floor(morphState.y + 0.5))
 
-	if morphState.opening and morphState.w >= FULL_SIZE.X.Offset * 0.72 then
+	if morphState.opening and morphState.w >= FULL_SIZE.X.Offset * 0.78 then
 		InnerBody.Visible = true
 	end
 
-	local doneSize = math.abs(morphState.targetW - morphState.w) < 0.8 and math.abs(morphState.targetH - morphState.h) < 0.8 and math.abs(morphState.vw) < 2 and math.abs(morphState.vh) < 2
-	local donePos = math.abs(morphState.targetX - morphState.x) < 0.8 and math.abs(morphState.targetY - morphState.y) < 0.8 and math.abs(morphState.vx) < 2 and math.abs(morphState.vy) < 2
-	local doneRad = math.abs(morphState.targetR - morphState.r) < 1.5
+	local doneSize = math.abs(morphState.targetW - morphState.w) < 1.2 and math.abs(morphState.targetH - morphState.h) < 1.2 and math.abs(morphState.vw) < 3 and math.abs(morphState.vh) < 3
+	local donePos = math.abs(morphState.targetX - morphState.x) < 1.2 and math.abs(morphState.targetY - morphState.y) < 1.2 and math.abs(morphState.vx) < 3 and math.abs(morphState.vy) < 3
+	local doneRad = math.abs(morphState.targetR - morphState.r) < 2.0
 
 	if doneSize and donePos and doneRad then
 		morphState.active = false
@@ -927,8 +949,9 @@ local function setMenuOpen(openState, instant)
 	isMenuOpen = openState and true or false
 	TM.isMenuOpen = isMenuOpen
 
-	local curX = MainFrame.AbsolutePosition.X
-	local curY = MainFrame.AbsolutePosition.Y
+	local centerX = getCenterX()
+	MainFrame.AnchorPoint = Vector2.new(0.5, 0)
+
 	local curW = math.max(TOP_PILL_SIZE.X.Offset, MainFrame.AbsoluteSize.X)
 	local curH = math.max(TOP_PILL_SIZE.Y.Offset, MainFrame.AbsoluteSize.Y)
 	local curR = mainCorner.CornerRadius.Offset
@@ -936,18 +959,20 @@ local function setMenuOpen(openState, instant)
 	if openState then
 		morphState.active = false
 		PillLabelBtn.Visible = false
-		MainFrame.AnchorPoint = Vector2.new(0, 0)
+		local targetX = hasCustomDragPos and savedOpenPos.X.Offset or centerX
+		local targetY = hasCustomDragPos and savedOpenPos.Y.Offset or 62
+
 		if instant then
-			local initPos = TM.clampPositionToScreen(MainFrame, OPEN_DEFAULT_POS.X.Offset, OPEN_DEFAULT_POS.Y.Offset)
-			MainFrame.Position = initPos
+			MainFrame.Position = UDim2.new(0, targetX, 0, targetY)
 			MainFrame.Size = FULL_SIZE
 			mainCorner.CornerRadius = UDim.new(0, 24)
 			if mainSheen then mainSheen.Visible = true end
 			InnerBody.Visible = true
 			return
 		end
-		local clampedCur = TM.clampPositionToScreen(MainFrame, curX, curY)
-		local targetPos = TM.clampPositionToScreen(MainFrame, savedOpenPos.X.Offset, savedOpenPos.Y.Offset)
+
+		local startX = MainFrame.Position.X.Scale == 0 and MainFrame.Position.X.Offset or centerX
+		local startY = MainFrame.Position.Y.Scale == 0 and MainFrame.Position.Y.Offset or PILL_Y
 		if mainSheen then mainSheen.Visible = true end
 		InnerBody.Visible = false
 
@@ -955,16 +980,16 @@ local function setMenuOpen(openState, instant)
 		morphState.h = curH
 		morphState.vw = 0
 		morphState.vh = 0
-		morphState.x = clampedCur.X.Offset
-		morphState.y = clampedCur.Y.Offset
+		morphState.x = startX
+		morphState.y = startY
 		morphState.vx = 0
 		morphState.vy = 0
 		morphState.r = (curR > 0) and curR or 999
 		morphState.vr = 0
 		morphState.targetW = FULL_SIZE.X.Offset
 		morphState.targetH = FULL_SIZE.Y.Offset
-		morphState.targetX = targetPos.X.Offset
-		morphState.targetY = targetPos.Y.Offset
+		morphState.targetX = targetX
+		morphState.targetY = targetY
 		morphState.targetR = 24
 		morphState.opening = true
 		morphState.active = true
@@ -972,31 +997,34 @@ local function setMenuOpen(openState, instant)
 		morphState.active = false
 		InnerBody.Visible = false
 		if instant then
-			MainFrame.AnchorPoint = Vector2.new(0, 0)
-			MainFrame.Position = TOP_PILL_POS
+			MainFrame.Position = UDim2.new(0, centerX, 0, PILL_Y)
 			MainFrame.Size = TOP_PILL_SIZE
 			mainCorner.CornerRadius = UDim.new(0, 999)
 			if mainSheen then mainSheen.Visible = false end
 			PillLabelBtn.Visible = true
 			return
 		end
-		savedOpenPos = UDim2.new(0, curX, 0, curY)
-		local shrinkPos = TM.clampPositionToScreen(MainFrame, curX + (curW - TOP_PILL_SIZE.X.Offset) * 0.5, curY)
+
+		local startX = MainFrame.Position.X.Scale == 0 and MainFrame.Position.X.Offset or centerX
+		local startY = MainFrame.Position.Y.Scale == 0 and MainFrame.Position.Y.Offset or 62
+		if hasCustomDragPos then
+			savedOpenPos = UDim2.new(0, startX, 0, startY)
+		end
 
 		morphState.w = curW
 		morphState.h = curH
 		morphState.vw = 0
 		morphState.vh = 0
-		morphState.x = curX
-		morphState.y = curY
+		morphState.x = startX
+		morphState.y = startY
 		morphState.vx = 0
 		morphState.vy = 0
 		morphState.r = (curR > 0) and curR or 24
 		morphState.vr = 0
 		morphState.targetW = TOP_PILL_SIZE.X.Offset
 		morphState.targetH = TOP_PILL_SIZE.Y.Offset
-		morphState.targetX = shrinkPos.X.Offset
-		morphState.targetY = shrinkPos.Y.Offset
+		morphState.targetX = centerX
+		morphState.targetY = PILL_Y
 		morphState.targetR = 999
 		morphState.opening = false
 		morphState.active = true
@@ -1011,9 +1039,52 @@ PillLabelBtn.Activated:Connect(function()
 	end
 end)
 
-TM.attachFreeDrag(TopBar, MainFrame, nil, function()
-	return isMenuOpen
-end)
+do
+	local activeInput = nil
+	local startPos = nil
+	local baseX = 0
+	local baseY = 0
+	local changedConn = nil
+	local endedConn = nil
+
+	local function cleanup()
+		if changedConn then changedConn:Disconnect() changedConn = nil end
+		if endedConn then endedConn:Disconnect() endedConn = nil end
+		activeInput = nil
+		startPos = nil
+	end
+
+	TopBar.InputBegan:Connect(function(input)
+		if not isMenuOpen or activeInput ~= nil or not TM.isPointerStart(input) then
+			return
+		end
+		activeInput = input
+		startPos = Vector2.new(input.Position.X, input.Position.Y)
+		MainFrame.AnchorPoint = Vector2.new(0.5, 0)
+		baseX = MainFrame.Position.X.Offset
+		baseY = MainFrame.Position.Y.Offset
+
+		changedConn = input.Changed:Connect(function()
+			if input ~= activeInput or not startPos then return end
+			if input.UserInputState == Enum.UserInputState.Change then
+				local cur = Vector2.new(input.Position.X, input.Position.Y)
+				local dx = cur.X - startPos.X
+				local dy = cur.Y - startPos.Y
+				if math.abs(dx) > 3 or math.abs(dy) > 3 then
+					hasCustomDragPos = true
+					MainFrame.Position = UDim2.new(0, math.floor(baseX + dx + 0.5), 0, math.floor(baseY + dy + 0.5))
+					savedOpenPos = MainFrame.Position
+				end
+			elseif input.UserInputState == Enum.UserInputState.End or input.UserInputState == Enum.UserInputState.Cancel then
+				cleanup()
+			end
+		end)
+
+		endedConn = input.Ended:Connect(function()
+			cleanup()
+		end)
+	end)
+end
 
 MinBtn.Activated:Connect(function()
 	if isMenuOpen then
@@ -2824,7 +2895,8 @@ TM.setMenuOpen(false, true)
 local LoaderOverlay = Instance.new("Frame")
 LoaderOverlay.Name = "LoaderOverlay"
 LoaderOverlay.Size = UDim2.new(0, 316, 0, 94)
-LoaderOverlay.Position = UDim2.new(0.5, -158, 0.5, -47)
+LoaderOverlay.AnchorPoint = Vector2.new(0.5, 0.5)
+LoaderOverlay.Position = UDim2.new(0.5, 0, 0.5, 0)
 LoaderOverlay.BackgroundColor3 = T.GlassMain
 LoaderOverlay.BackgroundTransparency = 0.54
 LoaderOverlay.BorderSizePixel = 0
