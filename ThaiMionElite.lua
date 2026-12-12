@@ -24,22 +24,22 @@ TM.Services = {
 TM.LocalPlayer = Players.LocalPlayer
 
 TM.THEME = {
-	GlassMain = Color3.fromRGB(28, 34, 46),
-	GlassMainAlpha = 0.28,
-	GlassSide = Color3.fromRGB(20, 26, 38),
-	GlassSideAlpha = 0.34,
+	GlassMain = Color3.fromRGB(238, 245, 255),
+	GlassMainAlpha = 0.68,
+	GlassSide = Color3.fromRGB(224, 236, 252),
+	GlassSideAlpha = 0.72,
 	GlassRow = Color3.fromRGB(255, 255, 255),
-	GlassRowAlpha = 0.86,
-	GlassPillOff = Color3.fromRGB(165, 178, 198),
-	AccentBlue = Color3.fromRGB(28, 126, 245),
+	GlassRowAlpha = 0.56,
+	GlassPillOff = Color3.fromRGB(182, 196, 218),
+	AccentBlue = Color3.fromRGB(32, 132, 255),
 	AccentCyan = Color3.fromRGB(14, 165, 233),
 	AccentGreen = Color3.fromRGB(22, 185, 120),
 	AccentRed = Color3.fromRGB(232, 68, 86),
 	StrokeGlass = Color3.fromRGB(255, 255, 255),
-	StrokeActive = Color3.fromRGB(96, 175, 255),
-	TextLight = Color3.fromRGB(246, 250, 255),
-	TextMuted = Color3.fromRGB(178, 192, 214),
-	TextDark = Color3.fromRGB(20, 28, 42),
+	StrokeActive = Color3.fromRGB(64, 152, 255),
+	TextLight = Color3.fromRGB(255, 255, 255),
+	TextMuted = Color3.fromRGB(92, 112, 142),
+	TextDark = Color3.fromRGB(18, 28, 46),
 }
 
 local function getGuiParent()
@@ -97,6 +97,38 @@ function TM.addStroke(inst, color, thickness, transparency)
 	return s
 end
 
+function TM.addGlassSheen(inst, cornerRadius)
+	if not inst or not inst.Parent then
+		return
+	end
+	local old = inst:FindFirstChild("TM_GlassSheen")
+	if old then
+		old:Destroy()
+	end
+	local sheen = Instance.new("Frame")
+	sheen.Name = "TM_GlassSheen"
+	sheen.Size = UDim2.new(1, 0, 0.52, 0)
+	sheen.Position = UDim2.new(0, 0, 0, 0)
+	sheen.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	sheen.BackgroundTransparency = 0.72
+	sheen.BorderSizePixel = 0
+	sheen.ZIndex = math.max(1, inst.ZIndex)
+	sheen.InputEnded:Connect(function() end)
+	sheen.Active = false
+	sheen.Parent = inst
+	TM.addCorner(sheen, cornerRadius or 14)
+
+	local grad = Instance.new("UIGradient")
+	grad.Rotation = 90
+	grad.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.22),
+		NumberSequenceKeypoint.new(0.65, 0.72),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	grad.Parent = sheen
+	return sheen
+end
+
 function TM.bubblePop(target, peakScale, settleTime)
 	if not target or not target.Parent then
 		return
@@ -106,8 +138,8 @@ function TM.bubblePop(target, peakScale, settleTime)
 		sc = Instance.new("UIScale")
 		sc.Parent = target
 	end
-	sc.Scale = 0.86
-	local t1 = TweenService:Create(sc, TweenInfo.new(settleTime or 0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+	sc.Scale = 0.92
+	local t1 = TweenService:Create(sc, TweenInfo.new(settleTime or 0.22, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
 		Scale = peakScale or 1.0,
 	})
 	t1:Play()
@@ -220,21 +252,21 @@ function TM.makeToggleRow(parent, labelPrefix, initialState, onToggle)
 	local row = Instance.new("TextButton")
 	row.Size = UDim2.new(1, -2, 0, 38)
 	row.BackgroundColor3 = T.GlassRow
-	row.BackgroundTransparency = state and 0.78 or T.GlassRowAlpha
+	row.BackgroundTransparency = state and 0.36 or T.GlassRowAlpha
 	row.BorderSizePixel = 0
 	row.AutoButtonColor = false
 	row.Text = ""
 	row.Active = true
 	row.Parent = parent
 	TM.addCorner(row, 11)
-	local st = TM.addStroke(row, state and T.StrokeActive or T.StrokeGlass, 1.2, state and 0.25 or 0.55)
+	local st = TM.addStroke(row, state and T.StrokeActive or T.StrokeGlass, 1.25, state and 0.15 or 0.35)
 
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.new(1, -68, 1, 0)
 	lbl.Position = UDim2.new(0, 12, 0, 0)
 	lbl.BackgroundTransparency = 1
 	lbl.Text = labelPrefix
-	lbl.TextColor3 = state and T.TextLight or T.TextDark
+	lbl.TextColor3 = T.TextDark
 	lbl.TextSize = 12
 	lbl.Font = Enum.Font.GothamBold
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -250,7 +282,7 @@ function TM.makeToggleRow(parent, labelPrefix, initialState, onToggle)
 	pill.BorderSizePixel = 0
 	pill.Parent = row
 	TM.addCorner(pill, 999)
-	TM.addStroke(pill, T.StrokeGlass, 1, 0.35)
+	TM.addStroke(pill, T.StrokeGlass, 1.1, 0.25)
 
 	local knob = Instance.new("Frame")
 	knob.Size = UDim2.new(0, 16, 0, 16)
@@ -262,19 +294,19 @@ function TM.makeToggleRow(parent, labelPrefix, initialState, onToggle)
 	TM.addCorner(knob, 999)
 
 	local function refresh(animate)
-		lbl.TextColor3 = state and T.TextLight or T.TextDark
-		row.BackgroundColor3 = state and T.GlassMain or T.GlassRow
-		row.BackgroundTransparency = state and 0.32 or T.GlassRowAlpha
+		lbl.TextColor3 = T.TextDark
+		row.BackgroundColor3 = state and Color3.fromRGB(226, 240, 255) or T.GlassRow
+		row.BackgroundTransparency = state and 0.34 or T.GlassRowAlpha
 		st.Color = state and T.StrokeActive or T.StrokeGlass
-		st.Transparency = state and 0.2 or 0.55
+		st.Transparency = state and 0.15 or 0.35
 
 		local targetKnobPos = state and UDim2.new(1, -19, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
 		local targetPillCol = state and T.AccentBlue or T.GlassPillOff
 		if animate then
-			TweenService:Create(knob, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			TweenService:Create(knob, TweenInfo.new(0.24, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
 				Position = targetKnobPos,
 			}):Play()
-			TweenService:Create(pill, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+			TweenService:Create(pill, TweenInfo.new(0.2, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
 				BackgroundColor3 = targetPillCol,
 			}):Play()
 			TM.bubblePop(row, 1.0, 0.18)
@@ -314,7 +346,7 @@ function TM.makeSliderCard(parent, titlePrefix, minVal, maxVal, defaultVal, unit
 	card.Active = true
 	card.Parent = parent
 	TM.addCorner(card, 11)
-	TM.addStroke(card, T.StrokeGlass, 1.1, 0.55)
+	TM.addStroke(card, T.StrokeGlass, 1.15, 0.35)
 
 	local titleLbl = Instance.new("TextLabel")
 	titleLbl.Size = UDim2.new(0.46, -8, 1, 0)
@@ -352,8 +384,8 @@ function TM.makeSliderCard(parent, titlePrefix, minVal, maxVal, defaultVal, unit
 	local track = Instance.new("Frame")
 	track.Size = UDim2.new(1, 0, 0, 5)
 	track.Position = UDim2.new(0, 0, 0.5, -2.5)
-	track.BackgroundColor3 = Color3.fromRGB(145, 162, 188)
-	track.BackgroundTransparency = 0.35
+	track.BackgroundColor3 = Color3.fromRGB(165, 182, 208)
+	track.BackgroundTransparency = 0.25
 	track.BorderSizePixel = 0
 	track.Parent = hitBox
 	TM.addCorner(track, 999)
@@ -361,7 +393,7 @@ function TM.makeSliderCard(parent, titlePrefix, minVal, maxVal, defaultVal, unit
 	local ratio = (currentVal - minVal) / math.max(1, (maxVal - minVal))
 	local fill = Instance.new("Frame")
 	fill.Size = UDim2.new(ratio, 0, 1, 0)
-	fill.BackgroundColor3 = T.AccentCyan
+	fill.BackgroundColor3 = T.AccentBlue
 	fill.BorderSizePixel = 0
 	fill.Parent = track
 	TM.addCorner(fill, 999)
@@ -446,7 +478,7 @@ function TM.makeNumberInputCard(parent, titlePrefix, minVal, maxVal, defaultVal,
 	card.Active = true
 	card.Parent = parent
 	TM.addCorner(card, 11)
-	TM.addStroke(card, T.StrokeGlass, 1.1, 0.55)
+	TM.addStroke(card, T.StrokeGlass, 1.15, 0.35)
 
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.new(0.55, -10, 1, 0)
@@ -463,17 +495,17 @@ function TM.makeNumberInputCard(parent, titlePrefix, minVal, maxVal, defaultVal,
 	local box = Instance.new("TextBox")
 	box.Size = UDim2.new(0.41, -8, 0, 26)
 	box.Position = UDim2.new(0.58, 0, 0.5, -13)
-	box.BackgroundColor3 = T.GlassMain
-	box.BackgroundTransparency = 0.22
+	box.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	box.BackgroundTransparency = 0.25
 	box.BorderSizePixel = 0
 	box.ClearTextOnFocus = false
 	box.Text = tostring(currentVal) .. (suffixText or "")
-	box.TextColor3 = T.TextLight
+	box.TextColor3 = T.TextDark
 	box.TextSize = 11.5
 	box.Font = Enum.Font.GothamBold
 	box.Parent = card
 	TM.addCorner(box, 9)
-	TM.addStroke(box, T.AccentBlue, 1.15, 0.25)
+	TM.addStroke(box, T.AccentBlue, 1.15, 0.2)
 
 	local function commitValue()
 		local rawDigits = string.match(box.Text or "", "%d+")
@@ -508,7 +540,7 @@ function TM.makeTextInputCard(parent, titlePrefix, defaultText, placeholderText,
 	card.Active = true
 	card.Parent = parent
 	TM.addCorner(card, 11)
-	TM.addStroke(card, T.StrokeGlass, 1.1, 0.55)
+	TM.addStroke(card, T.StrokeGlass, 1.15, 0.35)
 
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.new(0.42, -10, 1, 0)
@@ -525,19 +557,19 @@ function TM.makeTextInputCard(parent, titlePrefix, defaultText, placeholderText,
 	local box = Instance.new("TextBox")
 	box.Size = UDim2.new(0.55, -8, 0, 26)
 	box.Position = UDim2.new(0.44, 0, 0.5, -13)
-	box.BackgroundColor3 = T.GlassMain
-	box.BackgroundTransparency = 0.22
+	box.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	box.BackgroundTransparency = 0.25
 	box.BorderSizePixel = 0
 	box.ClearTextOnFocus = false
 	box.Text = currentStr
 	box.PlaceholderText = placeholderText or "Please enter the music ID"
-	box.TextColor3 = T.TextLight
+	box.TextColor3 = T.TextDark
 	box.PlaceholderColor3 = T.TextMuted
 	box.TextSize = 11.5
 	box.Font = Enum.Font.GothamBold
 	box.Parent = card
 	TM.addCorner(box, 9)
-	TM.addStroke(box, T.AccentBlue, 1.15, 0.25)
+	TM.addStroke(box, T.AccentBlue, 1.15, 0.2)
 
 	box.FocusLost:Connect(function()
 		currentStr = tostring(box.Text or "")
@@ -578,16 +610,16 @@ StatsGui.Parent = TM.PGui
 TM.StatsGui = StatsGui
 
 local TOP_PILL_POS = UDim2.new(0.5, 0, 0, 8)
-local TOP_PILL_SIZE = UDim2.new(0, 84, 0, 26)
+local TOP_PILL_SIZE = UDim2.new(0, 86, 0, 28)
 local FULL_SIZE = UDim2.new(0, 504, 0, 326)
 local OPEN_DEFAULT_POS = UDim2.new(0.5, -252, 0, 44)
 
 local TopStatsBar = Instance.new("TextButton")
 TopStatsBar.Name = "TopStatsBar"
-TopStatsBar.Size = UDim2.new(0, 212, 0, 22)
+TopStatsBar.Size = UDim2.new(0, 214, 0, 24)
 TopStatsBar.Position = UDim2.new(0, 12, 0, 8)
 TopStatsBar.BackgroundColor3 = T.GlassMain
-TopStatsBar.BackgroundTransparency = 0.24
+TopStatsBar.BackgroundTransparency = 0.56
 TopStatsBar.BorderSizePixel = 0
 TopStatsBar.Text = ""
 TopStatsBar.AutoButtonColor = false
@@ -595,7 +627,8 @@ TopStatsBar.Active = true
 TopStatsBar.Visible = false
 TopStatsBar.Parent = StatsGui
 TM.addCorner(TopStatsBar, 999)
-TM.addStroke(TopStatsBar, T.StrokeGlass, 1.2, 0.22)
+TM.addStroke(TopStatsBar, T.StrokeGlass, 1.35, 0.2)
+TM.addGlassSheen(TopStatsBar, 999)
 TM.TopStatsBar = TopStatsBar
 
 local StatsLabel = Instance.new("TextLabel")
@@ -603,7 +636,7 @@ StatsLabel.Size = UDim2.new(1, -10, 1, 0)
 StatsLabel.Position = UDim2.new(0, 5, 0, 0)
 StatsLabel.BackgroundTransparency = 1
 StatsLabel.Text = "FPS 60 • 35ms • 512MB"
-StatsLabel.TextColor3 = T.TextLight
+StatsLabel.TextColor3 = T.TextDark
 StatsLabel.TextSize = 10
 StatsLabel.Font = Enum.Font.GothamBold
 StatsLabel.TextXAlignment = Enum.TextXAlignment.Center
@@ -612,7 +645,7 @@ StatsLabel.Parent = TopStatsBar
 TM.StatsLabel = StatsLabel
 
 TM.attachFreeDrag(TopStatsBar, TopStatsBar, function()
-	TM.bubblePop(TopStatsBar, 1.0, 0.16)
+	TM.bubblePop(TopStatsBar, 1.0, 0.18)
 end, function()
 	return true
 end)
@@ -622,11 +655,12 @@ function TM.showSuccessBanner(titleText, subText)
 	banner.Size = UDim2.new(0, 310, 0, 50)
 	banner.Position = UDim2.new(0.5, -155, 0, -70)
 	banner.BackgroundColor3 = T.GlassMain
-	banner.BackgroundTransparency = 0.22
+	banner.BackgroundTransparency = 0.52
 	banner.BorderSizePixel = 0
 	banner.Parent = BannerGui
 	TM.addCorner(banner, 999)
-	TM.addStroke(banner, T.StrokeGlass, 1.25, 0.2)
+	TM.addStroke(banner, T.StrokeGlass, 1.35, 0.18)
+	TM.addGlassSheen(banner, 999)
 
 	local dot = Instance.new("Frame")
 	dot.Size = UDim2.new(0, 10, 0, 10)
@@ -641,7 +675,7 @@ function TM.showSuccessBanner(titleText, subText)
 	mainLbl.Position = UDim2.new(0, 34, 0, 6)
 	mainLbl.BackgroundTransparency = 1
 	mainLbl.Text = titleText or "Loaded Successfully"
-	mainLbl.TextColor3 = T.TextLight
+	mainLbl.TextColor3 = T.TextDark
 	mainLbl.TextSize = 13
 	mainLbl.Font = Enum.Font.GothamBold
 	mainLbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -658,13 +692,13 @@ function TM.showSuccessBanner(titleText, subText)
 	subLbl.TextXAlignment = Enum.TextXAlignment.Left
 	subLbl.Parent = banner
 
-	local slideIn = TweenService:Create(banner, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+	local slideIn = TweenService:Create(banner, TweenInfo.new(0.36, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
 		Position = UDim2.new(0.5, -155, 0, 38),
 	})
 	slideIn:Play()
 	slideIn.Completed:Wait()
-	task.wait(1.7)
-	local slideOut = TweenService:Create(banner, TweenInfo.new(0.26, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
+	task.wait(1.65)
+	local slideOut = TweenService:Create(banner, TweenInfo.new(0.28, Enum.EasingStyle.Sine, Enum.EasingDirection.In), {
 		Position = UDim2.new(0.5, -155, 0, -70),
 	})
 	slideOut:Play()
@@ -678,29 +712,27 @@ MainFrame.AnchorPoint = Vector2.new(0.5, 0)
 MainFrame.Size = TOP_PILL_SIZE
 MainFrame.Position = TOP_PILL_POS
 MainFrame.BackgroundColor3 = T.GlassMain
-MainFrame.BackgroundTransparency = 0.24
+MainFrame.BackgroundTransparency = T.GlassMainAlpha
 MainFrame.BorderSizePixel = 0
 MainFrame.ClipsDescendants = true
 MainFrame.Active = true
 MainFrame.Visible = false
 MainFrame.Parent = ScreenGui
 local mainCorner = TM.addCorner(MainFrame, 999)
-local mainStroke = TM.addStroke(MainFrame, T.StrokeGlass, 1.35, 0.2)
-local mainScale = Instance.new("UIScale")
-mainScale.Scale = 1
-mainScale.Parent = MainFrame
+local mainStroke = TM.addStroke(MainFrame, T.StrokeGlass, 1.5, 0.16)
+local mainSheen = TM.addGlassSheen(MainFrame, 16)
 TM.MainFrame = MainFrame
 
 local isMenuOpen = false
-local isAnimatingMenu = false
+local animToken = 0
 
 local PillLabelBtn = Instance.new("TextButton")
 PillLabelBtn.Name = "TopPillButton"
 PillLabelBtn.Size = UDim2.new(1, 0, 1, 0)
 PillLabelBtn.BackgroundTransparency = 1
 PillLabelBtn.Text = "TM"
-PillLabelBtn.TextColor3 = T.TextLight
-PillLabelBtn.TextSize = 12
+PillLabelBtn.TextColor3 = T.TextDark
+PillLabelBtn.TextSize = 12.5
 PillLabelBtn.Font = Enum.Font.GothamBold
 PillLabelBtn.AutoButtonColor = false
 PillLabelBtn.Active = true
@@ -716,7 +748,7 @@ InnerBody.Parent = MainFrame
 
 local TopBar = Instance.new("Frame")
 TopBar.Name = "TopBar"
-TopBar.Size = UDim2.new(1, -76, 0, 38)
+TopBar.Size = UDim2.new(1, -46, 0, 38)
 TopBar.Position = UDim2.new(0, 0, 0, 0)
 TopBar.BackgroundTransparency = 1
 TopBar.Active = true
@@ -727,7 +759,7 @@ TitleLabel.Size = UDim2.new(1, -14, 1, 0)
 TitleLabel.Position = UDim2.new(0, 14, 0, 0)
 TitleLabel.BackgroundTransparency = 1
 TitleLabel.Text = "THAIMION ELITE"
-TitleLabel.TextColor3 = T.TextLight
+TitleLabel.TextColor3 = T.TextDark
 TitleLabel.TextSize = 14
 TitleLabel.Font = Enum.Font.GothamBold
 TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -736,35 +768,19 @@ TitleLabel.Parent = TopBar
 
 local MinBtn = Instance.new("TextButton")
 MinBtn.Name = "MinimizeToPillBtn"
-MinBtn.Size = UDim2.new(0, 28, 0, 24)
-MinBtn.Position = UDim2.new(1, -66, 0, 7)
+MinBtn.Size = UDim2.new(0, 30, 0, 24)
+MinBtn.Position = UDim2.new(1, -38, 0, 7)
 MinBtn.BackgroundColor3 = T.GlassRow
-MinBtn.BackgroundTransparency = 0.78
+MinBtn.BackgroundTransparency = 0.42
 MinBtn.BorderSizePixel = 0
 MinBtn.AutoButtonColor = false
 MinBtn.Text = "—"
-MinBtn.TextColor3 = T.TextLight
+MinBtn.TextColor3 = T.TextDark
 MinBtn.TextSize = 13
 MinBtn.Font = Enum.Font.GothamBold
 MinBtn.Parent = InnerBody
 TM.addCorner(MinBtn, 8)
-TM.addStroke(MinBtn, T.StrokeGlass, 1, 0.45)
-
-local CloseBtn = Instance.new("TextButton")
-CloseBtn.Name = "CloseScriptBtn"
-CloseBtn.Size = UDim2.new(0, 28, 0, 24)
-CloseBtn.Position = UDim2.new(1, -34, 0, 7)
-CloseBtn.BackgroundColor3 = T.AccentRed
-CloseBtn.BackgroundTransparency = 0.15
-CloseBtn.BorderSizePixel = 0
-CloseBtn.AutoButtonColor = false
-CloseBtn.Text = "X"
-CloseBtn.TextColor3 = T.TextLight
-CloseBtn.TextSize = 12
-CloseBtn.Font = Enum.Font.GothamBold
-CloseBtn.Parent = InnerBody
-TM.addCorner(CloseBtn, 8)
-TM.addStroke(CloseBtn, T.StrokeGlass, 1, 0.45)
+TM.addStroke(MinBtn, T.StrokeGlass, 1.15, 0.3)
 
 local SideBar = Instance.new("Frame")
 SideBar.Name = "SideBar"
@@ -775,7 +791,7 @@ SideBar.BackgroundTransparency = T.GlassSideAlpha
 SideBar.BorderSizePixel = 0
 SideBar.Parent = InnerBody
 TM.addCorner(SideBar, 12)
-TM.addStroke(SideBar, T.StrokeGlass, 1.1, 0.5)
+TM.addStroke(SideBar, T.StrokeGlass, 1.2, 0.32)
 
 local SideList = Instance.new("UIListLayout")
 SideList.FillDirection = Enum.FillDirection.Vertical
@@ -800,9 +816,8 @@ ContentArea.ClipsDescendants = true
 ContentArea.Parent = InnerBody
 
 local function setMenuOpen(openState, instant)
-	if isAnimatingMenu then
-		return
-	end
+	animToken += 1
+	local myToken = animToken
 	isMenuOpen = openState and true or false
 	TM.isMenuOpen = isMenuOpen
 
@@ -812,25 +827,33 @@ local function setMenuOpen(openState, instant)
 		MainFrame.Position = OPEN_DEFAULT_POS
 		if instant then
 			mainCorner.CornerRadius = UDim.new(0, 16)
+			if mainSheen then mainSheen.Visible = true end
 			MainFrame.Size = FULL_SIZE
-			mainScale.Scale = 1
 			InnerBody.Visible = true
 			return
 		end
-		isAnimatingMenu = true
-		mainScale.Scale = 0.88
-		mainCorner.CornerRadius = UDim.new(0, 16)
+		if mainSheen then mainSheen.Visible = true end
 		InnerBody.Visible = true
-		local tSize = TweenService:Create(MainFrame, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		local tCorner = TweenService:Create(mainCorner, TweenInfo.new(0.24, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
+			CornerRadius = UDim.new(0, 16),
+		})
+		local tSize = TweenService:Create(MainFrame, TweenInfo.new(0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
 			Size = FULL_SIZE,
 		})
-		local tScale = TweenService:Create(mainScale, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			Scale = 1,
-		})
+		tCorner:Play()
 		tSize:Play()
-		tScale:Play()
-		tSize.Completed:Connect(function()
-			isAnimatingMenu = false
+		task.spawn(function()
+			tSize.Completed:Wait()
+			if myToken ~= animToken or not isMenuOpen then return end
+			local bounceUp = TweenService:Create(MainFrame, TweenInfo.new(0.11, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
+				Size = UDim2.new(0, FULL_SIZE.X.Offset + 8, 0, FULL_SIZE.Y.Offset + 6),
+			})
+			bounceUp:Play()
+			bounceUp.Completed:Wait()
+			if myToken ~= animToken or not isMenuOpen then return end
+			TweenService:Create(MainFrame, TweenInfo.new(0.14, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
+				Size = FULL_SIZE,
+			}):Play()
 		end)
 	else
 		InnerBody.Visible = false
@@ -839,30 +862,35 @@ local function setMenuOpen(openState, instant)
 			MainFrame.Position = TOP_PILL_POS
 			MainFrame.Size = TOP_PILL_SIZE
 			mainCorner.CornerRadius = UDim.new(0, 999)
-			mainScale.Scale = 1
+			if mainSheen then mainSheen.Visible = false end
 			PillLabelBtn.Visible = true
 			return
 		end
-		isAnimatingMenu = true
-		local tSize = TweenService:Create(MainFrame, TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+		local tSize = TweenService:Create(MainFrame, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
 			Size = TOP_PILL_SIZE,
 			Position = TOP_PILL_POS,
 		})
-		local tCorner = TweenService:Create(mainCorner, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+		local tCorner = TweenService:Create(mainCorner, TweenInfo.new(0.24, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
 			CornerRadius = UDim.new(0, 999),
-		})
-		local tScale = TweenService:Create(mainScale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			Scale = 1,
 		})
 		tSize:Play()
 		tCorner:Play()
-		tScale:Play()
-		tSize.Completed:Connect(function()
+		task.spawn(function()
+			tSize.Completed:Wait()
+			if myToken ~= animToken or isMenuOpen then return end
 			MainFrame.AnchorPoint = Vector2.new(0.5, 0)
 			MainFrame.Position = TOP_PILL_POS
+			if mainSheen then mainSheen.Visible = false end
 			PillLabelBtn.Visible = true
-			TM.bubblePop(MainFrame, 1.0, 0.18)
-			isAnimatingMenu = false
+			local popOut = TweenService:Create(MainFrame, TweenInfo.new(0.11, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
+				Size = UDim2.new(0, TOP_PILL_SIZE.X.Offset + 8, 0, TOP_PILL_SIZE.Y.Offset + 4),
+			})
+			popOut:Play()
+			popOut.Completed:Wait()
+			if myToken ~= animToken or isMenuOpen then return end
+			TweenService:Create(MainFrame, TweenInfo.new(0.14, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
+				Size = TOP_PILL_SIZE,
+			}):Play()
 		end)
 	end
 end
@@ -876,7 +904,7 @@ PillLabelBtn.Activated:Connect(function()
 end)
 
 TM.attachFreeDrag(TopBar, MainFrame, nil, function()
-	return isMenuOpen and not isAnimatingMenu
+	return isMenuOpen
 end)
 
 MinBtn.Activated:Connect(function()
@@ -895,7 +923,7 @@ function TM.createPage(name)
 	page.BackgroundTransparency = 1
 	page.BorderSizePixel = 0
 	page.ScrollBarThickness = 3
-	page.ScrollBarImageColor3 = T.AccentCyan
+	page.ScrollBarImageColor3 = T.AccentBlue
 	page.CanvasSize = UDim2.new(0, 0, 0, 0)
 	page.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	page.ScrollingEnabled = true
@@ -925,18 +953,18 @@ function TM.createTabButton(name, order)
 	btn.LayoutOrder = order
 	btn.Size = UDim2.new(1, 0, 0, 34)
 	btn.BackgroundColor3 = T.GlassRow
-	btn.BackgroundTransparency = 0.92
+	btn.BackgroundTransparency = 0.56
 	btn.BorderSizePixel = 0
 	btn.AutoButtonColor = false
 	btn.Text = name
-	btn.TextColor3 = T.TextMuted
+	btn.TextColor3 = T.TextDark
 	btn.TextSize = 11.5
 	btn.Font = Enum.Font.GothamBold
 	btn.TextXAlignment = Enum.TextXAlignment.Left
 	btn.TextTruncate = Enum.TextTruncate.AtEnd
 	btn.Parent = SideBar
 	TM.addCorner(btn, 9)
-	local st = TM.addStroke(btn, T.StrokeActive, 1, 1)
+	local st = TM.addStroke(btn, T.StrokeGlass, 1.1, 0.35)
 
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft = UDim.new(0, 10)
@@ -953,10 +981,11 @@ function TM.selectTab(name)
 	for k, item in pairs(TM.tabButtons) do
 		local active = (k == name)
 		item.button.BackgroundColor3 = active and T.AccentBlue or T.GlassRow
-		item.button.BackgroundTransparency = active and 0.2 or 0.92
-		item.button.TextColor3 = active and T.TextLight or T.TextMuted
+		item.button.BackgroundTransparency = active and 0.14 or 0.56
+		item.button.TextColor3 = active and T.TextLight or T.TextDark
 		if item.stroke then
-			item.stroke.Transparency = active and 0.25 or 1
+			item.stroke.Color = active and T.StrokeGlass or T.StrokeGlass
+			item.stroke.Transparency = active and 0.15 or 0.35
 		end
 	end
 end
@@ -966,7 +995,7 @@ for idx, tabName in ipairs({ "Main", "Teleport", "Aim", "Tool TM", "Theme" }) do
 	local b = TM.createTabButton(tabName, idx)
 	b.Activated:Connect(function()
 		TM.selectTab(tabName)
-		TM.bubblePop(TM.pages[tabName], 1.0, 0.16)
+		TM.bubblePop(TM.pages[tabName], 1.0, 0.18)
 	end)
 end
 TM.state = TM.state or {
@@ -1745,7 +1774,7 @@ fovRingFrame.BackgroundTransparency = 1
 fovRingFrame.Visible = false
 fovRingFrame.Parent = TracerGui
 TM.addCorner(fovRingFrame, 999)
-TM.addStroke(fovRingFrame, T.AccentGreen, 1.8, 0.15)
+TM.addStroke(fovRingFrame, Color3.fromRGB(255, 255, 255), 1.9, 0.12)
 TM.fovRingFrame = fovRingFrame
 
 local FloatingTPGui = Instance.new("ScreenGui")
@@ -1796,10 +1825,10 @@ QuickTPBtn.Name = "QuickTPButton"
 QuickTPBtn.Size = UDim2.new(0, 126, 0, 38)
 QuickTPBtn.Position = UDim2.new(0, 260, 0, 250)
 QuickTPBtn.BackgroundColor3 = T.GlassMain
-QuickTPBtn.BackgroundTransparency = 0.22
+QuickTPBtn.BackgroundTransparency = 0.54
 QuickTPBtn.BorderSizePixel = 0
 QuickTPBtn.Text = "TP TM"
-QuickTPBtn.TextColor3 = T.TextLight
+QuickTPBtn.TextColor3 = T.TextDark
 QuickTPBtn.TextSize = 13
 QuickTPBtn.Font = Enum.Font.GothamBold
 QuickTPBtn.AutoButtonColor = false
@@ -1808,7 +1837,8 @@ QuickTPBtn.ZIndex = 25
 QuickTPBtn.Visible = false
 QuickTPBtn.Parent = FloatingTPGui
 TM.addCorner(QuickTPBtn, 999)
-TM.addStroke(QuickTPBtn, T.AccentCyan, 1.4, 0.15)
+TM.addStroke(QuickTPBtn, T.StrokeGlass, 1.4, 0.2)
+TM.addGlassSheen(QuickTPBtn, 999)
 TM.attachFreeDrag(QuickTPBtn, QuickTPBtn, teleportAlongScreenCenter)
 TM.QuickTPBtn = QuickTPBtn
 
@@ -1920,7 +1950,7 @@ playerListFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
 playerListFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
 playerListFrame.Parent = tpPage
 TM.addCorner(playerListFrame, 11)
-TM.addStroke(playerListFrame, T.StrokeGlass, 1.1, 0.55)
+TM.addStroke(playerListFrame, T.StrokeGlass, 1.15, 0.35)
 
 local playerListPad = Instance.new("UIPadding")
 playerListPad.PaddingTop = UDim.new(0, 6)
@@ -1939,9 +1969,9 @@ local function updatePlayerRowVisuals()
 	for plr, row in pairs(playerRowButtons) do
 		if plr and plr.Parent and row and row.Parent then
 			local isSel = (S.selectedTarget == plr)
-			row.BackgroundColor3 = isSel and T.AccentGreen or T.GlassMain
-			row.BackgroundTransparency = isSel and 0.16 or 0.35
-			row.TextColor3 = T.TextLight
+			row.BackgroundColor3 = isSel and T.AccentGreen or Color3.fromRGB(255, 255, 255)
+			row.BackgroundTransparency = isSel and 0.16 or 0.42
+			row.TextColor3 = isSel and T.TextLight or T.TextDark
 			row.Text = (isSel and "✓ " or "• ") .. plr.Name
 		end
 	end
@@ -1956,24 +1986,24 @@ local function rebuildPlayerList()
 		if plr ~= LocalPlayer then
 			local row = Instance.new("TextButton")
 			row.Size = UDim2.new(1, -4, 0, 26)
-			row.BackgroundColor3 = T.GlassMain
-			row.BackgroundTransparency = 0.35
+			row.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+			row.BackgroundTransparency = 0.42
 			row.BorderSizePixel = 0
 			row.AutoButtonColor = false
 			row.Text = "• " .. plr.Name
-			row.TextColor3 = T.TextLight
+			row.TextColor3 = T.TextDark
 			row.TextSize = 11.5
 			row.Font = Enum.Font.GothamBold
 			row.TextXAlignment = Enum.TextXAlignment.Left
 			row.Active = true
 			row.Parent = playerListFrame
 			TM.addCorner(row, 8)
-			TM.addStroke(row, T.StrokeGlass, 1, 0.55)
+			TM.addStroke(row, T.StrokeGlass, 1.1, 0.35)
 
 			row.MouseButton1Click:Connect(function()
 				S.selectedTarget = plr
 				updatePlayerRowVisuals()
-				TM.bubblePop(row, 1.0, 0.15)
+				TM.bubblePop(row, 1.0, 0.16)
 			end)
 			playerRowButtons[plr] = row
 		end
@@ -2086,7 +2116,7 @@ TM.setters.orbit = setOrbit
 local resetBtn = Instance.new("TextButton")
 resetBtn.Size = UDim2.new(1, -2, 0, 36)
 resetBtn.BackgroundColor3 = T.AccentRed
-resetBtn.BackgroundTransparency = 0.2
+resetBtn.BackgroundTransparency = 0.16
 resetBtn.BorderSizePixel = 0
 resetBtn.AutoButtonColor = false
 resetBtn.Text = "Restore / Reset All"
@@ -2095,10 +2125,10 @@ resetBtn.TextSize = 12
 resetBtn.Font = Enum.Font.GothamBold
 resetBtn.Parent = toolPage
 TM.addCorner(resetBtn, 11)
-TM.addStroke(resetBtn, T.StrokeGlass, 1.1, 0.45)
+TM.addStroke(resetBtn, T.StrokeGlass, 1.15, 0.3)
 
 resetBtn.Activated:Connect(function()
-	TM.bubblePop(resetBtn, 1.0, 0.16)
+	TM.bubblePop(resetBtn, 1.0, 0.18)
 	for _, fn in pairs(TM.setters) do fn(false) end
 	for _, fn in pairs(TM.themeSetters) do fn(false) end
 	TM.destroyFakeBoxSound()
@@ -2156,7 +2186,7 @@ TM.themeSetters.Shore = setShore
 local resetThemeBtn = Instance.new("TextButton")
 resetThemeBtn.Size = UDim2.new(1, -2, 0, 36)
 resetThemeBtn.BackgroundColor3 = T.AccentBlue
-resetThemeBtn.BackgroundTransparency = 0.22
+resetThemeBtn.BackgroundTransparency = 0.16
 resetThemeBtn.BorderSizePixel = 0
 resetThemeBtn.AutoButtonColor = false
 resetThemeBtn.Text = "Reset Default Theme"
@@ -2165,10 +2195,10 @@ resetThemeBtn.TextSize = 12
 resetThemeBtn.Font = Enum.Font.GothamBold
 resetThemeBtn.Parent = themePage
 TM.addCorner(resetThemeBtn, 11)
-TM.addStroke(resetThemeBtn, T.StrokeGlass, 1.1, 0.45)
+TM.addStroke(resetThemeBtn, T.StrokeGlass, 1.15, 0.3)
 
 resetThemeBtn.Activated:Connect(function()
-	TM.bubblePop(resetThemeBtn, 1.0, 0.16)
+	TM.bubblePop(resetThemeBtn, 1.0, 0.18)
 	for _, fn in pairs(TM.themeSetters) do fn(false) end
 	TM.applyShaderTimePreset(nil)
 end)
@@ -2582,7 +2612,7 @@ RunService.RenderStepped:Connect(function(dt)
 	statsBubbleClock += dt
 
 	if statsScale and TM.TopStatsBar and TM.TopStatsBar.Visible then
-		local pulse = 1 + (math.sin(statsBubbleClock * 3.2) * 0.022)
+		local pulse = 1 + (math.sin(statsBubbleClock * 2.8) * 0.018)
 		statsScale.Scale = pulse
 	end
 
@@ -2676,20 +2706,6 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 end)
-
-local closeBtn = TM.MainFrame and TM.MainFrame:FindFirstChild("InnerBody") and TM.MainFrame.InnerBody:FindFirstChild("CloseScriptBtn")
-if closeBtn then
-	closeBtn.Activated:Connect(function()
-		TM.clearAllEsp()
-		TM.destroyFakeBoxSound()
-		TM.restorePulledParts()
-		TM.restoreOriginalLighting()
-		TM.setCameraFovSafe(S.defaultCameraFov)
-		for _, g in ipairs({ TM.FloatingTPGui, TM.StatsGui, TM.TracerGui, TM.BannerGui, TM.ScreenGui }) do
-			if g then pcall(function() g:Destroy() end) end
-		end
-	end)
-end
 local T = TM.THEME
 local TweenService = TM.Services.TweenService
 local RunService = TM.Services.RunService
@@ -2702,19 +2718,20 @@ LoaderOverlay.Name = "LoaderOverlay"
 LoaderOverlay.Size = UDim2.new(0, 316, 0, 94)
 LoaderOverlay.Position = UDim2.new(0.5, -158, 0.5, -47)
 LoaderOverlay.BackgroundColor3 = T.GlassMain
-LoaderOverlay.BackgroundTransparency = 0.22
+LoaderOverlay.BackgroundTransparency = 0.54
 LoaderOverlay.BorderSizePixel = 0
 LoaderOverlay.Parent = TM.ScreenGui
 TM.addCorner(LoaderOverlay, 16)
-TM.addStroke(LoaderOverlay, T.StrokeGlass, 1.35, 0.2)
-TM.bubblePop(LoaderOverlay, 1.0, 0.26)
+TM.addStroke(LoaderOverlay, T.StrokeGlass, 1.45, 0.2)
+TM.addGlassSheen(LoaderOverlay, 16)
+TM.bubblePop(LoaderOverlay, 1.0, 0.24)
 
 local LoaderTitle = Instance.new("TextLabel")
 LoaderTitle.Size = UDim2.new(1, -24, 0, 22)
 LoaderTitle.Position = UDim2.new(0, 12, 0, 11)
 LoaderTitle.BackgroundTransparency = 1
 LoaderTitle.Text = "Loading THAIMION ELITE..."
-LoaderTitle.TextColor3 = T.TextLight
+LoaderTitle.TextColor3 = T.TextDark
 LoaderTitle.TextSize = 13
 LoaderTitle.Font = Enum.Font.GothamBold
 LoaderTitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -2725,7 +2742,7 @@ PercentText.Size = UDim2.new(0, 56, 0, 22)
 PercentText.Position = UDim2.new(1, -68, 0, 11)
 PercentText.BackgroundTransparency = 1
 PercentText.Text = "0%"
-PercentText.TextColor3 = T.AccentCyan
+PercentText.TextColor3 = T.AccentBlue
 PercentText.TextSize = 13
 PercentText.Font = Enum.Font.GothamBold
 PercentText.TextXAlignment = Enum.TextXAlignment.Right
@@ -2734,8 +2751,8 @@ PercentText.Parent = LoaderOverlay
 local BarBg = Instance.new("Frame")
 BarBg.Size = UDim2.new(1, -24, 0, 10)
 BarBg.Position = UDim2.new(0, 12, 0, 54)
-BarBg.BackgroundColor3 = Color3.fromRGB(214, 226, 244)
-BarBg.BackgroundTransparency = 0.35
+BarBg.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+BarBg.BackgroundTransparency = 0.45
 BarBg.Parent = LoaderOverlay
 TM.addCorner(BarBg, 999)
 
@@ -2748,7 +2765,7 @@ TM.addCorner(BarFill, 999)
 task.spawn(function()
 	local tween = TweenService:Create(
 		BarFill,
-		TweenInfo.new(1.1, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+		TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
 		{ Size = UDim2.new(1, 0, 1, 0) }
 	)
 
@@ -2775,7 +2792,7 @@ task.spawn(function()
 	end
 	if TM.TopStatsBar then
 		TM.TopStatsBar.Visible = true
-		TM.bubblePop(TM.TopStatsBar, 1.0, 0.24)
+		TM.bubblePop(TM.TopStatsBar, 1.0, 0.22)
 	end
 	task.wait(0.1)
 	TM.showSuccessBanner("Loaded Successfully", "THAIMION ELITE is ready")
